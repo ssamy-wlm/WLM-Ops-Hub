@@ -19250,27 +19250,51 @@ window.logout = function(){
 </script>
 <script defer src="/_vercel/insights/script.js"></script>
 
-<!-- ══ MOBILE BOTTOM NAV (2026-11-30) ══ Phone/tablet-only (<=768px) bottom
-     navigation bar for the admin app. Plain, theme-matching (white bar, navy
-     icons, gold active) — not a redesign; the desktop sidebar is untouched.
-     Drives the REAL existing nav by clicking the sidebar items (so their own
-     handlers/active logic run); "More" opens the existing sidebar. Hidden
-     above 768px and whenever logged out (gated on #adminApp.visible). Pure
-     UI, no data read/write. Hand-duplicated in user.html per rule #3. -->
+<!-- ══ MOBILE BOTTOM NAV (2026-11-30, reworked 2026-11-30) ══ Phone/tablet-only
+     (<=768px) bottom navigation bar for the admin app. Plain, theme-matching
+     (white bar, navy icons, gold active) — not a redesign; the desktop
+     sidebar is untouched. Each of the 4 items navigates DIRECTLY (drives the
+     real existing nav by invoking the real sidebar item, so its own
+     handler/logic runs — never a parallel nav path) and the bar's "on" state
+     is kept in sync with the REAL current section via a thin wrap of the
+     existing switchAdminTab() (every in-app nav path — including the
+     wrapper functions like _adminGoTasksAssigned/_onSalesNavClick, which
+     call it internally — already funnels through it), not just "last
+     button tapped," so it stays correct regardless of how the section
+     changed. "More" opens a dedicated, full-screen, scrollable, fully
+     tappable menu — built fresh from the live sidebar DOM every time it's
+     opened, so hidden/locked items automatically match this admin's real,
+     current role-based access rather than a second, hand-maintained list —
+     instead of reopening the cramped, dark left sidebar overlay (that
+     earlier version's own bug: its backdrop's z-index sat ABOVE the sidebar
+     drawer, blocking every tap on it). Hidden above 768px and whenever
+     logged out (gated on #adminApp.visible). Pure UI, no data read/write.
+     Hand-duplicated in user.html per rule #3. -->
 <style id="admin-bottomnav-css">
 .mbottomnav{display:none;}
-#admin-bottomnav-back{display:none;}
 .mbn-item{flex:1;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:3px;font-family:inherit;font-size:10px;font-weight:600;color:#5a6b86;cursor:pointer;padding:3px 2px;min-width:0;}
 .mbn-item .mbn-ic{width:46px;height:28px;border-radius:11px;display:flex;align-items:center;justify-content:center;transition:background .15s,color .15s;}
 .mbn-item .mbn-ic svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.9;}
 .mbn-item .mbn-lb{line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}
 .mbn-item.on{color:#172138;}
 .mbn-item.on .mbn-ic{background:#f5b301;color:#172138;}
+.mbn-moremenu{display:none;flex-direction:column;}
+.mbn-moremenu-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px calc(10px + env(safe-area-inset-top,0px));border-bottom:1px solid var(--border,#e3e9f2);flex-shrink:0;}
+.mbn-moremenu-title{font-size:16px;font-weight:700;color:#172138;}
+.mbn-moremenu-x{border:0;background:var(--bg,#f4f6fb);color:#172138;width:32px;height:32px;border-radius:50%;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.mbn-moremenu-body{flex:1;overflow-y:auto;padding:4px 0 calc(16px + env(safe-area-inset-bottom,0px));}
+.mbn-moremenu-group{font-size:11px;font-weight:700;color:#7c8bb0;letter-spacing:.1em;text-transform:uppercase;padding:16px 16px 6px;}
+.mbn-moremenu-item{display:flex;align-items:center;gap:12px;width:100%;border:0;background:transparent;text-align:left;padding:12px 16px;font-family:inherit;font-size:14.5px;font-weight:500;color:#172138;cursor:pointer;}
+.mbn-moremenu-item:active{background:var(--bg,#f4f6fb);}
+.mbn-moremenu-item .mbn-mm-ic{flex-shrink:0;width:19px;height:19px;display:inline-flex;}
+.mbn-moremenu-item .mbn-mm-ic svg{width:100%;height:100%;stroke:#5a6b86;fill:none;}
+.mbn-moremenu-item.locked{color:#8a93ab;}
+.mbn-moremenu-item .mbn-mm-lock{margin-left:auto;font-size:12px;opacity:.75;}
 @media(max-width:768px){
   #adminApp.visible .mbottomnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:600;background:var(--card,#fff);border-top:1px solid var(--border,#e3e9f2);box-shadow:0 -4px 18px rgba(24,44,78,.09);padding:6px max(4px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(4px,env(safe-area-inset-left,0px));}
   #adminApp.visible .admin-content{padding-bottom:86px;}
   .admin-sidebar-hamburger{display:none!important;}
-  #admin-bottomnav-back.on{display:block;position:fixed;inset:0;background:rgba(10,15,25,.4);z-index:550;}
+  .mbn-moremenu.on{display:flex;position:fixed;inset:0;z-index:700;background:var(--card,#fff);}
 }
 </style>
 <script>
@@ -19284,14 +19308,89 @@ window.logout = function(){
     more:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'
   };
   var app=document.getElementById('adminApp'); if(!app) return;
+
+  // ── Real active-section tracking — wrap switchAdminTab() ONCE so the
+  // bottom bar's "on" state always reflects the real current tab, no matter
+  // which path got there (bottom bar, sidebar, a wrapper function, etc.).
+  var TAB_TO_BOTTOM_KEY={overview:'overview', tracker:'tracker', taskAssignments:'tasks', users:'users'};
+  function syncBottomNavActive(tab){
+    var nav=document.getElementById('admin-bottomnav'); if(!nav) return;
+    var key=TAB_TO_BOTTOM_KEY[tab]||null;
+    nav.querySelectorAll('.mbn-item').forEach(function(b){
+      var k=b.getAttribute('data-k');
+      b.classList.toggle('on', k==='more' ? !key : k===key);
+    });
+  }
+  if(typeof window.switchAdminTab==='function' && !window._mbnWrappedSwitchAdminTab){
+    var _origSwitchAdminTab=window.switchAdminTab;
+    window.switchAdminTab=function(el,tab){
+      _origSwitchAdminTab(el,tab);
+      try{ syncBottomNavActive(tab); }catch(e){}
+    };
+    window._mbnWrappedSwitchAdminTab=true;
+  }
+
   function sidebar(){ return document.getElementById('admin-sidebar'); }
-  var back=document.createElement('div'); back.id='admin-bottomnav-back'; document.body.appendChild(back);
-  function closeMore(){ var s=sidebar(); if(s) s.classList.remove('open'); back.classList.remove('on'); }
-  function openMore(){ var s=sidebar(); if(s){ s.classList.add('open'); back.classList.add('on'); } }
-  back.addEventListener('click',closeMore);
   function clickFirst(sel){ var e=document.querySelector(sel); if(e){ e.click(); } }
+
+  // ── "More" — full-screen, scrollable, tappable menu, rebuilt from the
+  // live sidebar DOM on every open (so it always matches this admin's real
+  // current role-based access). Items not on the bottom bar are included,
+  // grouped exactly like the sidebar; clicking one simply clicks the REAL
+  // sidebar element, so its exact existing handler runs (no logic copied).
+  var EXCLUDE_IDS=['navTasksAssigned','admin-drop-users'];
+  function isBottomBarItem(el){
+    if(!el) return true;
+    if(EXCLUDE_IDS.indexOf(el.id)!==-1) return true;
+    var oc=el.getAttribute('onclick')||'';
+    return /switchAdminTab\(this,\s*'overview'\)/.test(oc) || /switchAdminTab\(this,\s*'tracker'\)/.test(oc);
+  }
+  function buildMoreMenu(){
+    var body=document.getElementById('admin-moremenu-body');
+    if(!body) return;
+    body.innerHTML='';
+    var sb=sidebar(); if(!sb) return;
+    var navRoot=sb.querySelector('.admin-nav'); if(!navRoot) return;
+    var groupLabel='';
+    Array.prototype.forEach.call(navRoot.children, function(child){
+      if(child.classList.contains('admin-nav-group-label')){ groupLabel=child.textContent.trim(); return; }
+      var items=[];
+      if(child.classList.contains('admin-nav-dropdown')){
+        var trigger=child.querySelector('.admin-drop-trigger');
+        if(trigger && !isBottomBarItem(trigger)) items.push(trigger);
+        Array.prototype.forEach.call(child.querySelectorAll('.admin-nav-dropdown-menu .admin-nav-item'), function(sub){ items.push(sub); });
+      } else if(child.classList.contains('admin-nav-item')){
+        if(!isBottomBarItem(child)) items.push(child);
+      }
+      items.forEach(function(it){
+        if(getComputedStyle(it).display==='none') return;
+        var label=it.textContent.replace(/🔒/g,'').replace(/\d+$/,'').trim();
+        var iconEl=it.querySelector('.ni svg');
+        var locked=it.classList.contains('locked');
+        if(groupLabel){
+          var g=document.createElement('div'); g.className='mbn-moremenu-group'; g.textContent=groupLabel;
+          body.appendChild(g); groupLabel='';
+        }
+        var b=document.createElement('button'); b.type='button'; b.className='mbn-moremenu-item'+(locked?' locked':'');
+        b.innerHTML='<span class="mbn-mm-ic">'+(iconEl?iconEl.outerHTML:'')+'</span><span class="mbn-mm-lb">'+label+'</span>'+(locked?'<span class="mbn-mm-lock">🔒</span>':'');
+        b.addEventListener('click', function(){ closeMore(); it.click(); });
+        body.appendChild(b);
+      });
+    });
+  }
+  function moreMenu(){ return document.getElementById('admin-moremenu'); }
+  function closeMore(){ var m=moreMenu(); if(m) m.classList.remove('on'); }
+  function openMore(){ if(!app.classList.contains('visible')) return; buildMoreMenu(); var m=moreMenu(); if(m) m.classList.add('on'); }
+
+  var menu=document.createElement('div'); menu.id='admin-moremenu'; menu.className='mbn-moremenu';
+  menu.innerHTML='<div class="mbn-moremenu-head"><div class="mbn-moremenu-title">More</div><button type="button" class="mbn-moremenu-x" aria-label="Close">✕</button></div><div class="mbn-moremenu-body" id="admin-moremenu-body"></div>';
+  document.body.appendChild(menu);
+  menu.querySelector('.mbn-moremenu-x').addEventListener('click', closeMore);
+  document.addEventListener('keydown', function(e){ if(e.key==='Escape') closeMore(); });
+  window.addEventListener('resize', function(){ if(window.innerWidth>768) closeMore(); });
+
   var ITEMS=[
-    {k:'overview',l:'Overview',go:function(){ clickFirst('#admin-sidebar .admin-nav-item'); }},
+    {k:'overview',l:'Overview',go:function(){ clickFirst('#admin-sidebar .admin-nav-item[onclick*="\'overview\'"]'); }},
     {k:'tracker',l:'Tracker',go:function(){ clickFirst('#admin-sidebar .admin-nav-item[onclick*="\'tracker\'"]'); }},
     {k:'tasks',l:'Tasks',go:function(){ var e=document.getElementById('navTasksAssigned'); if(e){ e.click(); } }},
     {k:'users',l:'Users',go:function(){ clickFirst('#admin-sidebar .admin-nav-item[onclick*="\'users\'"]'); }},
@@ -19299,13 +19398,12 @@ window.logout = function(){
   ];
   var nav=document.createElement('nav'); nav.className='mbottomnav'; nav.id='admin-bottomnav'; nav.setAttribute('aria-label','Primary');
   ITEMS.forEach(function(it,i){
-    var b=document.createElement('button'); b.type='button'; b.className='mbn-item'+(i===0?' on':'');
+    var b=document.createElement('button'); b.type='button'; b.className='mbn-item'+(i===0?' on':''); b.setAttribute('data-k',it.k);
     b.innerHTML='<span class="mbn-ic">'+sv(IC[it.k])+'</span><span class="mbn-lb">'+it.l+'</span>';
-    b.addEventListener('click',function(){ if(it.k!=='more'){ nav.querySelectorAll('.mbn-item').forEach(function(x){x.classList.remove('on');}); b.classList.add('on'); closeMore(); } try{ it.go(); }catch(e){} });
+    b.addEventListener('click',function(){ if(it.k!=='more') closeMore(); try{ it.go(); }catch(e){} });
     nav.appendChild(b);
   });
   app.appendChild(nav);
-  document.querySelectorAll('#admin-sidebar .admin-nav-item').forEach(function(n){ n.addEventListener('click',closeMore); });
 })();
 </script>
 </body>

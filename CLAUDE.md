@@ -3543,6 +3543,90 @@ Don't relitigate them without an explicit decision from the user.
   certified here — flagging this explicitly rather than treating it as
   silently covered, consistent with how every other owner-merged PR in
   this situation is documented.
+- Mobile bottom nav reworked — direct navigation + real active-tab tracking
+  + a genuine full-screen "More" menu, replacing the broken sidebar-overlay
+  reuse (2026-11-30, PR #523 branch, `index.html`+`user.html`, display-only,
+  no data/API/auth path touched): the version PR #523 shipped (same day) was
+  reported broken on a real phone — tapping "More" (or the hamburger)
+  reopened the left sidebar as an overlay, but none of its items were
+  tappable. Root cause, confirmed by reading the code rather than guessed:
+  the dynamically-created backdrop (`#admin-bottomnav-back`/
+  `#user-bottomnav-back`, appended to `document.body`) used `z-index:550`,
+  ABOVE the sidebar drawer's own `z-index:500` when `.open` — the backdrop
+  sat on top of the drawer and intercepted every tap, even though the
+  drawer was visually underneath it. Rather than just swapping the two
+  z-indices (the originally-reported fix), the user asked for — and this is
+  — a full rework that removes the sidebar-reuse mechanism entirely, so the
+  z-index conflict can't recur because there's no longer a backdrop+drawer
+  pair to misorder. **Direct navigation + real active-tab tracking:** each
+  of the bar's 4 items still drives the REAL existing nav (clicking/
+  invoking the real sidebar element, so its own handler runs — never a
+  parallel nav path), but the bar's "on" state is now kept in sync with the
+  REAL current section via a one-time wrap of `switchAdminTab()`
+  (`index.html`) / `showSection()` (`user.html`) — every in-app nav path,
+  including the wrapper functions that call these internally
+  (`_adminGoTasksAssigned`/`_onSalesNavClick`/`openTrackerPage`), already
+  funnels through one of these two functions, so wrapping each once is
+  enough to make the bar reflect reality regardless of which path changed
+  the section (bottom bar, sidebar, a deep link, anything) — not just
+  "whichever button was tapped last," which is what both files did before.
+  A section not on the bar (e.g. Messages) correctly leaves "More"
+  highlighted instead of any of the 4, rather than leaving a stale button
+  lit. **"More" is now a dedicated full-screen, scrollable, tappable menu**
+  (`#admin-moremenu`/`#user-moremenu`, appended to `document.body`,
+  `z-index:700` — above the bottom bar's own 600, with nothing else in that
+  stacking region at all now that the sidebar is never reused), built fresh
+  from the LIVE sidebar DOM every time it's opened — walking
+  `.admin-nav`'s/`.sidebar-nav`'s real children in order (group labels +
+  items, including `index.html`'s one dropdown wrapper — the Users trigger
+  is excluded since it's already a bottom-bar item, but its "Time off"/
+  "Time off ledger" children are always included) — rather than a second,
+  hand-maintained list, so it automatically matches whatever's hidden
+  (`display:none`, e.g. Admin Controls/My Time Off) or locked (Sales
+  Funnel/My Commissions) for this admin/employee's real current role —
+  confirmed this is robust to a dropdown's own collapsed/expanded display
+  state, since `getComputedStyle(item).display` reads the ITEM's own
+  display rule, not an ancestor's (the same "hidden ancestor" caveat rule
+  #9's verification standard already flags, just working in this code's
+  favor here rather than against it). Each rendered More-menu row simply
+  calls `.click()` on the REAL sidebar element it was built from when
+  tapped — so every existing handler (including a locked item's own lock
+  toast via `_onSalesNavClick`) runs completely unchanged, with zero
+  navigation/permission logic duplicated into the new menu. Bottom-bar
+  tabs (confirmed with the user rather than guessed, since the original
+  request's own placeholder was unfilled — rule #7): admin
+  (`index.html`) = Overview / Tracker / Tasks (Tasks Assigned) / Users;
+  employee (`user.html`) = Home (Operations) / Services / Tasks (Daily
+  Tasks) / Tracker — both keeping PR #523's original 4-item picks, per the
+  user's explicit choice. Verified with two new Playwright suites (390px
+  viewport, no live Supabase access needed per rule #11 — served
+  statically, login bypassed the same way this session's other UI suites
+  already do, by marking `#adminApp`/`#userApp` `.visible` directly): each
+  bottom item navigates to its real section and lights up correctly; a
+  real navigation via the sidebar directly (not the bottom bar) still
+  correctly updates the bar (proving it's genuine tab-tracking, not
+  last-tapped); a section off the bar correctly lights "More," not a stale
+  button; "More" opens the new full-screen menu (confirmed the OLD sidebar
+  never gets `.open`, i.e. this is genuinely not reusing it anymore);
+  every item is confirmed genuinely hit-test-clickable at its own reported
+  coordinates via `document.elementFromPoint` (not just present in the
+  DOM — the same class of false-positive rule #9 calls out, checked here
+  in the opposite, confirmatory direction: proving a tap actually lands,
+  not that something is merely rendered); tapping a More item navigates
+  and closes the menu, after which the bar correctly stays on "More" (the
+  destination isn't one of the 4); desktop (>768px) is confirmed
+  byte-for-byte unaffected (bottom nav/more-menu hidden, sidebar untouched
+  — `index.html`'s `.admin-sidebar` stays a normal flex item,
+  `user.html`'s `.sidebar` — which is `position:fixed` even at desktop in
+  this file's own existing design, unlike `.admin-sidebar` — stays
+  untransformed, not off-canvas). 40 checks total (19 admin + 21
+  employee), all passing; `node --check`-equivalent (`new Function()`
+  parse) clean on every extracted inline `<script>` block in both files;
+  div-balance delta unchanged vs. baseline on both (`index.html` -2,
+  `user.html` -1 — every added/removed `<div>` is balanced). No `api/*.js`
+  file touched, so rule #9's module-mode check doesn't apply. Held per
+  rule #10 — broad-reaching mobile nav change across both portals, even
+  though it's pure display/interaction with no data write.
 - Open — Phase 2: deferred `salesFunnelLevel`/`earnsCommission` edit-payload
   exclusion (now unblocked by #400); transcript-truncation intake loss;
   assignment-email rate-limiting; error-log pruning (broken `archived_at`
