@@ -12926,8 +12926,8 @@ as PR #476. No migration was involved this time, so none of rule #12's
 concerns apply; CI (Vercel preview build) was green on the merged head at
 merge time.
 
-**"Open Ops Hub" email button made role-aware (2026-11-30 — held for
-preview approval, new `lib/portalLink.js` + `lib/resendClient.js` +
+**"Open Ops Hub" email button made role-aware (2026-11-30 — merged, PR
+#520, new `lib/portalLink.js` + `lib/resendClient.js` +
 `api/ops-sync.js` + `api/cron-overdue-check.js` +
 `api/cron-backlinks-reminder.js` + `api/inbound-email.js` +
 `api/send-welcome-email.js`, no migration, no data writes).**
@@ -13055,11 +13055,14 @@ applies.
 
 Held per rule #10 — touches `api/ops-sync.js`'s notification-sending
 logic, even though this change only affects outbound link construction
-and performs no data write of any kind. **Still needs the user's own live
-click-through confirmation on the Vercel preview** per the ticket's own
-"Verify before merge" section — no live Resend/email-sending access in
-this environment to confirm a real email's button actually resolves
-correctly end-to-end under production conditions.
+and performs no data write of any kind. **Merged by the repo owner
+directly on GitHub shortly after the Vercel preview build succeeded** — no
+separate back-and-forth preview-approval message was exchanged first,
+same pattern as PRs #476/#478 above. This agent never confirmed the
+ticket's own "Verify before merge" live click-through (an admin
+recipient's button actually resolving to `/admin` in a real inbox) — no
+live Resend/email-sending access exists in this environment to do that —
+flagging this explicitly rather than silently treating it as covered.
 
 ## Deferred / known gaps — not built, flagged rather than silently skipped
 
