@@ -43,6 +43,7 @@ import crypto from 'crypto';
 import { getSupabaseAdmin } from '../lib/supabaseAdmin.js';
 import { requireSession, tierOf, canEditUsers } from '../lib/opsSession.js';
 import { sendResendEmail, buildEmailHtml, buildPlainEmailHtml, DAVID_EMAIL, isEmailSuppressedForDavid } from '../lib/resendClient.js';
+import { portalLinkForRole } from '../lib/portalLink.js';
 
 // Re-exported so this file's own existing importers (api/send-assignment-
 // email.js, api/cron-weekly-team-completion.js, api/cron-pto-report.js)
@@ -1837,7 +1838,14 @@ async function maybeEmailNotification(to, notifs) {
   // `type` of its own to check against the allowlist.
   if (notifs.length === 1) {
     const notif = notifs[0];
-    const html = buildEmailHtml({ name: notif.recipientName || '', title: notif.title, body: notif.body, link: notif.link || '' });
+    // Role-aware default link (2026-11-30) — every row already carries
+    // recipientKind ('admin'/'user', set at the point each notification type
+    // builds its own row above) regardless of event type, so this needs no
+    // extra roster lookup: an explicit notif.link (rare — most types leave
+    // this '') still wins outright, falling back to the recipient's OWN
+    // portal, never the old hardcoded '/user' default that sent every admin
+    // to the employee portal.
+    const html = buildEmailHtml({ name: notif.recipientName || '', title: notif.title, body: notif.body, link: notif.link || portalLinkForRole(notif.recipientKind) });
     await sendResendEmail({ to, subject: notif.title, html, bypassDavidSuppression: true });
     return;
   }
@@ -1851,7 +1859,10 @@ async function maybeEmailNotification(to, notifs) {
   const name = notifs[0].recipientName || '';
   const subject = `You have ${notifs.length} new updates`;
   const body = notifs.map(n => `• ${n.title}${n.body ? ' — ' + n.body : ''}`).join('\n');
-  const html = buildEmailHtml({ name, title: subject, body, link: '' });
+  // Every notif in this batch is for the SAME recipient (that's how byEmail
+  // got built above), so they share one recipientKind — safe to read off
+  // the first.
+  const html = buildEmailHtml({ name, title: subject, body, link: portalLinkForRole(notifs[0].recipientKind) });
   await sendResendEmail({ to, subject, html, bypassDavidSuppression: true });
 }
 
@@ -2240,7 +2251,7 @@ export default async function handler(req, res) {
         }
 
         try {
-          const html = buildPlainEmailHtml({ body: emailBody });
+          const html = buildPlainEmailHtml({ body: emailBody, link: portalLinkForRole(person.kind) });
           const result = await sendResendEmail({ to: person.email, subject: title, html, type: 'teamBroadcast', from: FROM, replyTo: REPLY_TO });
           if (result?.suppressed) suppressedForDavidCount++;
           else sentCount++;

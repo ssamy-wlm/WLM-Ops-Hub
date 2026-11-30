@@ -84,6 +84,7 @@ import { logError } from '../lib/errorLog.js';
 import { localPartsInTz } from '../lib/quietHours.js';
 import { sendResendEmail, buildEmailHtml, buildPlainEmailHtml, DAVID_EMAIL } from '../lib/resendClient.js';
 import { signBacklinksToken } from '../lib/backlinksToken.js';
+import { portalLinkForRole } from '../lib/portalLink.js';
 
 const SARAH_EMAIL = 'ssamy@weblightmedia.com';
 const REPEAT_DAYS = 3;
@@ -173,6 +174,11 @@ async function sendSarahEscalation(month) {
   const label = monthLabel(month);
   const html = buildPlainEmailHtml({
     body: `David hasn't responded to the ${label} backlinks renewal reminder sent ${REPEAT_DAYS} days ago — it's still unacknowledged.`,
+    // SARAH_EMAIL is the primary-admin sentinel, always 'admin' — not a
+    // roster lookup since this isn't addressed by resolving anyone's
+    // record, just a fixed recipient constant (2026-11-30, "Open Ops Hub"
+    // button role-aware fix).
+    link: portalLinkForRole('admin'),
   });
   await sendResendEmail({
     to: SARAH_EMAIL,

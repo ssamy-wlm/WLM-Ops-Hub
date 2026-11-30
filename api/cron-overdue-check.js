@@ -42,6 +42,7 @@ import { getSupabaseAdmin } from '../lib/supabaseAdmin.js';
 import { logError } from '../lib/errorLog.js';
 import { resolveNotifyRecipients, resolveReportRecipients, insertNotifications, personOf, DEFAULT_TEAM_NOTIF_PREFS, getApprovedLeaveIdSet } from './ops-sync.js';
 import { buildEmailHtml, sendResendEmail } from '../lib/resendClient.js';
+import { portalLinkForRole } from '../lib/portalLink.js';
 import { isWithinQuietHours } from '../lib/quietHours.js';
 
 // Weekday morning "log your tasks" reminder (2026-09-07, hardcoded
@@ -344,7 +345,12 @@ export default async function handler(req, res) {
                   name: u.name,
                   title: 'Good morning — add your tasks for today.',
                   body: "Quick reminder to log today's workload/tasks in the Ops Hub before the morning meeting.",
-                  link: process.env.APP_URL || 'https://opshub.weblightmedia.com/user',
+                  // dtrRecipients (above) is filtered straight from
+                  // ops_users and deliberately excludes admins — every
+                  // recipient here really is an employee, so 'user' is
+                  // the correct, not just a convenient, role (2026-11-30,
+                  // "Open Ops Hub" button role-aware fix).
+                  link: portalLinkForRole('user'),
                 });
                 // David email overhaul audit (2026-09-28) — `type` passed as
                 // defense-in-depth so this list could never silently start
