@@ -6905,5 +6905,134 @@ window.logout = function(){
   window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
 </script>
 <script defer src="/_vercel/insights/script.js"></script>
+
+<!-- ══ MOBILE REDESIGN (2026-11-30) ══ Phone-only (<=768px) floating-glass skin:
+     scene/photo background, frosted cards, a bottom nav, and a per-person
+     background picker. Entirely additive and scoped to mobile widths — the
+     desktop/web view is byte-for-byte unchanged (every new element is
+     display:none above 768px, and all restyles live inside the media query). -->
+<style id="m-redesign">
+#m-scene,#m-bgimg,#m-tabbar,#m-pickbtn,#m-navback{display:none}
+#m-pick{display:none}
+@media(max-width:768px){
+  body.app-live{background:transparent!important;}
+  body.app-live #userApp.app{background:transparent!important;}
+  body.app-live #m-scene{display:block;position:fixed;inset:0;z-index:-2;background:linear-gradient(185deg,#eff4fb 0%,#eceff6 46%,#f6f2ec 100%);}
+  #m-scene.plain{background:#eef2f7;}
+  body.app-live #m-bgimg{display:block;position:fixed;inset:0;z-index:-1;background-size:cover;background-position:center;opacity:0;transition:opacity .35s;}
+  #m-bgimg.on{opacity:1;}
+  body.app-live .main{margin-left:0!important;background:transparent!important;padding-bottom:98px!important;}
+  body.app-live .topbar{background:rgba(255,255,255,.72)!important;backdrop-filter:blur(16px) saturate(1.3);-webkit-backdrop-filter:blur(16px) saturate(1.3);border-bottom:1px solid rgba(255,255,255,.55)!important;}
+  body.app-live .card{background:rgba(255,255,255,.56)!important;backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3);border:1px solid rgba(255,255,255,.65)!important;border-radius:20px!important;box-shadow:0 18px 40px -22px rgba(24,44,78,.42)!important;}
+  body.app-live .sidebar-hamburger{display:none!important;}
+  body.app-live #m-tabbar{display:flex;position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:9997;padding:8px 6px;gap:2px;border-radius:22px;background:rgba(255,255,255,.84);backdrop-filter:blur(22px) saturate(1.4);-webkit-backdrop-filter:blur(22px) saturate(1.4);border:1px solid rgba(255,255,255,.72);box-shadow:0 18px 40px -16px rgba(24,44,78,.5);}
+  body.app-live #m-pickbtn{display:inline-flex;}
+  #m-navback.on{display:block;position:fixed;inset:0;background:rgba(10,15,25,.4);z-index:9998;}
+}
+#m-tabbar .mt{flex:1;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:9px;font-weight:600;color:#566477;cursor:pointer;font-family:inherit;}
+#m-tabbar .mt svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.9;}
+#m-tabbar .mt.on{color:#172138;}
+#m-tabbar .mt.on .mi{background:#f5b301;color:#172138;}
+#m-tabbar .mi{width:46px;height:28px;border-radius:11px;display:flex;align-items:center;justify-content:center;transition:.15s;}
+#m-pickbtn{width:36px;height:36px;border-radius:50%;background:var(--bg);border:1px solid var(--border);align-items:center;justify-content:center;cursor:pointer;color:var(--text);margin-right:6px;flex:none;}
+#m-pickbtn svg{width:18px;height:18px;}
+#m-pick.open{display:block;}
+#m-pick{position:fixed;inset:0;z-index:10001;}
+#m-pick .sc{position:absolute;inset:0;background:rgba(10,15,25,.42);}
+#m-pick .pc{position:absolute;left:0;right:0;bottom:0;background:var(--card,#fff);border-radius:22px 22px 0 0;padding:14px 16px calc(20px + env(safe-area-inset-bottom,0px));box-shadow:0 -10px 40px rgba(0,0,0,.2);}
+#m-pick .pt{font-size:12px;font-weight:800;color:var(--text-dark);text-transform:uppercase;letter-spacing:.06em;}
+.m-sw{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:11px 0 10px;}
+.m-sw button{height:54px;border-radius:12px;border:2px solid transparent;cursor:pointer;font-size:10px;font-weight:800;color:#2f3d4f;display:flex;align-items:flex-end;justify-content:center;padding-bottom:5px;text-shadow:0 1px 3px rgba(255,255,255,.85);background-size:cover;background-position:center;}
+.m-sw button.on{border-color:#172138;}
+.m-upload{display:block;text-align:center;font-size:12px;font-weight:700;color:#172138;background:var(--bg2,#eef2f7);border:1px dashed var(--border,#cdd6e2);border-radius:12px;padding:11px;cursor:pointer;}
+.m-note{font-size:10.5px;color:var(--text-light);margin-top:9px;line-height:1.45;}
+</style>
+<script>
+(function(){
+  var BG='/assets/backgrounds/';
+  var IC={
+    home:'<path d="M3 11l9-8 9 8M5 10v10h14V10"/>',
+    svc:'<path d="M9 3h6a1 1 0 0 1 1 1v2H8V4a1 1 0 0 1 1-1z"/><rect x="5" y="6" width="14" height="15" rx="2"/><path d="M9 13l2 2 4-4"/>',
+    tasks:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 12l3 3 5-5"/>',
+    tracker:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/>',
+    more:'<circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/>',
+    palette:'<circle cx="12" cy="12" r="9"/><circle cx="8.5" cy="10" r="1.1" fill="currentColor" stroke="none"/><circle cx="12" cy="8" r="1.1" fill="currentColor" stroke="none"/><circle cx="15.5" cy="10" r="1.1" fill="currentColor" stroke="none"/><path d="M12 21c2 0 2-2 3.2-2s1.8 1 2.8-1"/>'
+  };
+  function sv(k){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">'+IC[k]+'</svg>';}
+  function el(html){var d=document.createElement('div');d.innerHTML=html;return d.firstElementChild;}
+
+  // scene + image layers
+  document.body.appendChild(el('<div id="m-scene"></div>'));
+  document.body.appendChild(el('<div id="m-bgimg"></div>'));
+  var scene=document.getElementById('m-scene'), bgimg=document.getElementById('m-bgimg');
+
+  // bottom nav
+  var nav=el('<nav id="m-tabbar"></nav>');
+  var ITEMS=[
+    {k:'home',l:'Home',go:function(){ showSection('operations', document.querySelector('.nav-item')); }},
+    {k:'svc',l:'Services',go:function(){ showSection('mywork', document.getElementById('nav-mywork')); }},
+    {k:'tasks',l:'Tasks',go:function(){ showSection('dailyTasks', document.getElementById('nav-dailytasks')); }},
+    {k:'tracker',l:'Tracker',go:function(){ openTrackerPage('', document.getElementById('nav-tracker')); }},
+    {k:'more',l:'More',go:openMore}
+  ];
+  ITEMS.forEach(function(it,i){
+    var b=el('<button class="mt'+(i===0?' on':'')+'"><span class="mi">'+sv(it.k)+'</span>'+it.l+'</button>');
+    b.addEventListener('click',function(){ if(it.k!=='more'){ nav.querySelectorAll('.mt').forEach(function(x){x.classList.remove('on');}); b.classList.add('on'); } try{ it.go(); }catch(e){} });
+    nav.appendChild(b);
+  });
+  document.body.appendChild(nav);
+
+  // "More" opens the existing full sidebar (all items already work on mobile)
+  var back=el('<div id="m-navback"></div>');
+  document.body.appendChild(back);
+  function openMore(){ var s=document.querySelector('.sidebar'); if(s){ s.classList.add('open'); back.classList.add('on'); } }
+  function closeMore(){ var s=document.querySelector('.sidebar'); if(s){ s.classList.remove('open'); } back.classList.remove('on'); }
+  back.addEventListener('click',closeMore);
+  document.querySelectorAll('.sidebar .nav-item').forEach(function(n){ n.addEventListener('click',closeMore); });
+
+  // background picker
+  var pickBtn=el('<button id="m-pickbtn" title="Background">'+sv('palette')+'</button>');
+  var notif=document.querySelector('.topbar .notif-btn')||document.querySelector('.topbar');
+  if(notif&&notif.parentNode) notif.parentNode.insertBefore(pickBtn,notif); else document.querySelector('.topbar').appendChild(pickBtn);
+  var sheet=el('<div id="m-pick"><div class="sc"></div><div class="pc"><div class="pt">Background</div>'
+    +'<div class="m-sw">'
+    +'<button data-bg="scene" style="background:linear-gradient(135deg,#c3d6ed,#8094b4)">Mountains</button>'
+    +'<button data-bg="'+BG+'bg-prism.jpg" style="background:linear-gradient(135deg,#cdeafe,#2aa8e0)">Prism</button>'
+    +'<button data-bg="'+BG+'bg-dunes.jpg" style="background:linear-gradient(135deg,#8fd0f0,#f0b429)">Dunes</button>'
+    +'<button data-bg="'+BG+'bg-globe.jpg" style="background:linear-gradient(135deg,#3a5f82,#c9a24a)">Globe</button>'
+    +'<button data-bg="plain" style="background:#e7edf4">Plain</button>'
+    +'</div>'
+    +'<label class="m-upload">⬆ Upload your own<input type="file" accept="image/*" hidden></label>'
+    +'<div class="m-note">Your choice is saved to this device. Uploads stay on your phone.</div>'
+    +'</div></div>');
+  document.body.appendChild(sheet);
+  sheet.querySelector('.sc').addEventListener('click',function(){ sheet.classList.remove('open'); });
+  pickBtn.addEventListener('click',function(){ sheet.classList.add('open'); });
+
+  function applyBg(val,save){
+    if(val==='scene'||!val){ bgimg.classList.remove('on'); scene.classList.remove('plain'); }
+    else if(val==='plain'){ bgimg.classList.remove('on'); scene.classList.add('plain'); }
+    else { bgimg.style.backgroundImage='url('+val+')'; bgimg.classList.add('on'); scene.classList.remove('plain'); }
+    sheet.querySelectorAll('.m-sw button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-bg')===val); });
+    if(save!==false){ try{ localStorage.setItem('wl_user_bg', val); }catch(e){} }
+  }
+  sheet.querySelectorAll('.m-sw button').forEach(function(b){ b.addEventListener('click',function(){ applyBg(b.getAttribute('data-bg')); sheet.classList.remove('open'); }); });
+  sheet.querySelector('input[type=file]').addEventListener('change',function(e){ var f=e.target.files&&e.target.files[0]; if(!f) return; var rd=new FileReader(); rd.onload=function(){ bgimg.style.backgroundImage='url('+rd.result+')'; bgimg.classList.add('on'); scene.classList.remove('plain'); sheet.querySelectorAll('.m-sw button').forEach(function(x){x.classList.remove('on');}); try{ localStorage.setItem('wl_user_bg', rd.result); }catch(_){ } sheet.classList.remove('open'); }; rd.readAsDataURL(f); });
+
+  var saved='scene'; try{ saved=localStorage.getItem('wl_user_bg')||'scene'; }catch(e){}
+  applyBg(saved,false);
+
+  // The entire mobile skin is gated on body.app-live, so it only ever paints
+  // once the employee app itself is on screen (never over the login screen).
+  // We watch #userApp's own 'visible' class — the same signal showApp() adds
+  // and logout() removes — rather than editing those functions, keeping this
+  // whole redesign self-contained (CLAUDE.md rule #3). Pure class toggle, no
+  // data read/write, so rule #2's load/timer ban doesn't apply.
+  var userApp=document.getElementById('userApp');
+  function syncLive(){ try{ document.body.classList.toggle('app-live', !!(userApp && userApp.classList.contains('visible'))); }catch(e){} }
+  if(userApp){ try{ new MutationObserver(syncLive).observe(userApp,{attributes:true,attributeFilter:['class']}); }catch(e){} }
+  syncLive();
+})();
+</script>
 </body>
 </html>
