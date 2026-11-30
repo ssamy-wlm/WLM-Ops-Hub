@@ -315,7 +315,9 @@ body{ padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inse
    falls back to the base rule with no ::before label — right-aligned raw
    content, exactly as index.html's own version already does for the same
    kind of column. Desktop (>480px) is completely untouched. */
-@media (max-width: 480px){
+/* Breakpoint raised 480→768 (2026-11-30, hand-duplicated per rule #3): wide
+   tables didn't stack between 481–768px and spilled past their card frame. */
+@media (max-width: 768px){
   .mobile-stack-tbl thead{display:none;}
   .mobile-stack-tbl, .mobile-stack-tbl tbody, .mobile-stack-tbl tfoot, .mobile-stack-tbl tr, .mobile-stack-tbl td{display:block;width:100%;}
   .mobile-stack-tbl tr{border:1px solid var(--border);border-radius:10px;margin:10px 0;padding:4px 0;}

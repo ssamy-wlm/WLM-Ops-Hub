@@ -103,11 +103,15 @@ body{font-family:'Poppins',sans-serif;background:linear-gradient(160deg,var(--bg
    a bare status dot, or an Actions cell full of buttons) simply falls
    back to the base rule below with no ::before label — right-aligned raw
    content, no broken-looking blank label. */
-@media (max-width: 480px){
+/* Breakpoint raised 480→768 (2026-11-30): a wide table (e.g. Per-Person
+   Breakdown's 8 columns) didn't stack between 481–768px (tablet / a
+   narrowed desktop window), so it spilled past its card frame. Stacking now
+   covers the whole phone+tablet band so no card content escapes its frame. */
+@media (max-width: 768px){
   .tpa-person-tbl thead, .mobile-stack-tbl thead{display:none;}
   .tpa-person-tbl, .tpa-person-tbl tbody, .tpa-person-tbl tr, .tpa-person-tbl td,
   .mobile-stack-tbl, .mobile-stack-tbl tbody, .mobile-stack-tbl tfoot, .mobile-stack-tbl tr, .mobile-stack-tbl td{display:block;width:100%;}
-  .tpa-person-tbl tr, .mobile-stack-tbl tr{border:1px solid var(--border);border-radius:10px;margin:10px;padding:4px 0;}
+  .tpa-person-tbl tr, .mobile-stack-tbl tr{border:1px solid var(--border);border-radius:10px;margin:10px 0;padding:4px 0;}
   .tpa-person-tbl td, .mobile-stack-tbl td{text-align:right!important;padding:6px 14px!important;border-bottom:none!important;display:flex;align-items:center;justify-content:space-between;gap:10px;max-width:none!important;white-space:normal!important;text-overflow:clip!important;}
   .tpa-person-tbl td[data-label]::before, .mobile-stack-tbl td[data-label]::before{content:attr(data-label);font-size:10.5px;font-weight:700;color:var(--text-light);text-transform:uppercase;letter-spacing:.06em;text-align:left;}
   .tpa-person-tbl td[data-label=""], .mobile-stack-tbl td[data-label=""]{font-size:14px!important;padding-bottom:8px!important;border-bottom:1px solid var(--border)!important;margin-bottom:4px;}
@@ -19245,5 +19249,64 @@ window.logout = function(){
   window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
 </script>
 <script defer src="/_vercel/insights/script.js"></script>
+
+<!-- ══ MOBILE BOTTOM NAV (2026-11-30) ══ Phone/tablet-only (<=768px) bottom
+     navigation bar for the admin app. Plain, theme-matching (white bar, navy
+     icons, gold active) — not a redesign; the desktop sidebar is untouched.
+     Drives the REAL existing nav by clicking the sidebar items (so their own
+     handlers/active logic run); "More" opens the existing sidebar. Hidden
+     above 768px and whenever logged out (gated on #adminApp.visible). Pure
+     UI, no data read/write. Hand-duplicated in user.html per rule #3. -->
+<style id="admin-bottomnav-css">
+.mbottomnav{display:none;}
+#admin-bottomnav-back{display:none;}
+.mbn-item{flex:1;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:3px;font-family:inherit;font-size:10px;font-weight:600;color:#5a6b86;cursor:pointer;padding:3px 2px;min-width:0;}
+.mbn-item .mbn-ic{width:46px;height:28px;border-radius:11px;display:flex;align-items:center;justify-content:center;transition:background .15s,color .15s;}
+.mbn-item .mbn-ic svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.9;}
+.mbn-item .mbn-lb{line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}
+.mbn-item.on{color:#172138;}
+.mbn-item.on .mbn-ic{background:#f5b301;color:#172138;}
+@media(max-width:768px){
+  #adminApp.visible .mbottomnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:600;background:var(--card,#fff);border-top:1px solid var(--border,#e3e9f2);box-shadow:0 -4px 18px rgba(24,44,78,.09);padding:6px max(4px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(4px,env(safe-area-inset-left,0px));}
+  #adminApp.visible .admin-content{padding-bottom:86px;}
+  .admin-sidebar-hamburger{display:none!important;}
+  #admin-bottomnav-back.on{display:block;position:fixed;inset:0;background:rgba(10,15,25,.4);z-index:550;}
+}
+</style>
+<script>
+(function(){
+  function sv(p){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>';}
+  var IC={
+    overview:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+    tracker:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/>',
+    tasks:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 12l3 3 5-5"/>',
+    users:'<circle cx="9" cy="8" r="3.1"/><path d="M3.5 20a5.5 5.5 0 0 1 11 0"/><path d="M16 5.3a3 3 0 0 1 0 5.4M15 20a5 5 0 0 0-2.5-4.3"/>',
+    more:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'
+  };
+  var app=document.getElementById('adminApp'); if(!app) return;
+  function sidebar(){ return document.getElementById('admin-sidebar'); }
+  var back=document.createElement('div'); back.id='admin-bottomnav-back'; document.body.appendChild(back);
+  function closeMore(){ var s=sidebar(); if(s) s.classList.remove('open'); back.classList.remove('on'); }
+  function openMore(){ var s=sidebar(); if(s){ s.classList.add('open'); back.classList.add('on'); } }
+  back.addEventListener('click',closeMore);
+  function clickFirst(sel){ var e=document.querySelector(sel); if(e){ e.click(); } }
+  var ITEMS=[
+    {k:'overview',l:'Overview',go:function(){ clickFirst('#admin-sidebar .admin-nav-item'); }},
+    {k:'tracker',l:'Tracker',go:function(){ clickFirst('#admin-sidebar .admin-nav-item[onclick*="\'tracker\'"]'); }},
+    {k:'tasks',l:'Tasks',go:function(){ var e=document.getElementById('navTasksAssigned'); if(e){ e.click(); } }},
+    {k:'users',l:'Users',go:function(){ clickFirst('#admin-sidebar .admin-nav-item[onclick*="\'users\'"]'); }},
+    {k:'more',l:'More',go:openMore}
+  ];
+  var nav=document.createElement('nav'); nav.className='mbottomnav'; nav.id='admin-bottomnav'; nav.setAttribute('aria-label','Primary');
+  ITEMS.forEach(function(it,i){
+    var b=document.createElement('button'); b.type='button'; b.className='mbn-item'+(i===0?' on':'');
+    b.innerHTML='<span class="mbn-ic">'+sv(IC[it.k])+'</span><span class="mbn-lb">'+it.l+'</span>';
+    b.addEventListener('click',function(){ if(it.k!=='more'){ nav.querySelectorAll('.mbn-item').forEach(function(x){x.classList.remove('on');}); b.classList.add('on'); closeMore(); } try{ it.go(); }catch(e){} });
+    nav.appendChild(b);
+  });
+  app.appendChild(nav);
+  document.querySelectorAll('#admin-sidebar .admin-nav-item').forEach(function(n){ n.addEventListener('click',closeMore); });
+})();
+</script>
 </body>
 </html>
