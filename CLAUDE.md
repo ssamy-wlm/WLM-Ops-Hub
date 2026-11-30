@@ -3451,7 +3451,7 @@ Don't relitigate them without an explicit decision from the user.
   #10 out of caution even though this is a pure display-only change with
   no data write and no load-time mutation.
 - "Open Ops Hub" email button made role-aware — every portal link used to
-  point at `/user` for everyone (2026-11-30 — held for preview approval,
+  point at `/user` for everyone (2026-11-30 — **merged**, PR #520,
   `lib/portalLink.js` (new)+`lib/resendClient.js`+`api/ops-sync.js`+
   `api/cron-overdue-check.js`+`api/cron-backlinks-reminder.js`+
   `api/inbound-email.js`+`api/send-welcome-email.js`, no migration, no
@@ -3533,12 +3533,16 @@ Don't relitigate them without an explicit decision from the user.
   touched/new `api/*.js`/`lib/*.js` files. No HTML touched, so no
   div-balance check applies. Held per rule #10 — touches
   `api/ops-sync.js`'s notification-sending logic, even though this change
-  only affects outbound link construction, never a data write. **Still
-  needs the user's own live click-through confirmation on the Vercel
-  preview** (per the ticket's own "Verify before merge" section) — no
-  live Resend/email-sending access in this environment to confirm a real
-  email's button actually resolves correctly end-to-end in production
-  conditions.
+  only affects outbound link construction, never a data write. **Merged
+  by the repo owner directly on GitHub shortly after the Vercel preview
+  build succeeded** — no separate back-and-forth preview-approval message
+  was exchanged first, same pattern as PRs #476/#478. No live Resend/
+  email-sending access exists in this environment, so the ticket's own
+  "Verify before merge" live click-through (an admin recipient's button
+  actually resolving to `/admin` in a real inbox) was never self-
+  certified here — flagging this explicitly rather than treating it as
+  silently covered, consistent with how every other owner-merged PR in
+  this situation is documented.
 - Open — Phase 2: deferred `salesFunnelLevel`/`earnsCommission` edit-payload
   exclusion (now unblocked by #400); transcript-truncation intake loss;
   assignment-email rate-limiting; error-log pruning (broken `archived_at`
