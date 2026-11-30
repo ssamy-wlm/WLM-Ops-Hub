@@ -44,6 +44,7 @@ import crypto from 'node:crypto';
 import { logError } from '../lib/errorLog.js';
 import { getSupabaseAdmin } from '../lib/supabaseAdmin.js';
 import { sendResendEmail, buildEmailHtml } from '../lib/resendClient.js';
+import { portalLinkForRole } from '../lib/portalLink.js';
 import { parseTaskEmailForSession } from './process-transcript.js';
 import { isWithinQuietHours } from '../lib/quietHours.js';
 
@@ -947,7 +948,13 @@ export default async function handler(req, res) {
       await sendResendEmail({
         to: sender.email,
         subject: confirmationSubject(kind, ok),
-        html: buildEmailHtml({ name: sender.name, title: ok ? `✅ Added your ${kind}` : `⚠️ Couldn't process your ${kind} email`, body, link: process.env.APP_URL }),
+        // sender.role is always resolved ('admin' or 'member' — see
+        // resolveInboundSender()/resolveActiveTeamMemberSender() above),
+        // never a bare email with no role to go on, so this routes the
+        // confirmation to the sender's OWN portal rather than the old
+        // process.env.APP_URL literal (2026-11-30, "Open Ops Hub" button
+        // role-aware fix).
+        html: buildEmailHtml({ name: sender.name, title: ok ? `✅ Added your ${kind}` : `⚠️ Couldn't process your ${kind} email`, body, link: portalLinkForRole(sender.role) }),
         bypassDavidSuppression: true,
       });
     } catch (err) {

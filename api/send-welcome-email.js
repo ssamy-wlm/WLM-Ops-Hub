@@ -22,6 +22,7 @@
 import { buildEmailHtml, sendResendEmail } from '../lib/resendClient.js';
 import { logError } from '../lib/errorLog.js';
 import { requireSession, tierOf } from '../lib/opsSession.js';
+import { portalLinkForRole } from '../lib/portalLink.js';
 
 const ADMIN_CONFIRMATION_EMAIL = 'ssamy@weblightmedia.com';
 
@@ -99,8 +100,13 @@ export default async function handler(req, res) {
   // The client always supplies hubUrl (window.location.origin + the right
   // portal page), since only the browser knows its own real origin; this
   // fallback only covers a request missing it, it's never the normal path.
+  // Standardized onto the shared, role-aware helper (2026-11-30, "Open Ops
+  // Hub" button fix) — '/admin' (vercel.json's own confirmed route to
+  // index.html), not the old '/index' (never an actual route in
+  // vercel.json; both happen to reach the same file today, but '/admin' is
+  // the one route this app actually declares).
   const safeHubUrl = (typeof hubUrl === 'string' && hubUrl)
-    || (process.env.APP_URL || 'https://opshub.weblightmedia.com') + (kind === 'admin' ? '/index' : '/user');
+    || portalLinkForRole(kind === 'admin' ? 'admin' : 'user');
 
   const subject = kind === 'admin'
     ? 'Welcome to WebLight Media — Your Admin Panel Access'

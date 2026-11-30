@@ -3450,6 +3450,95 @@ Don't relitigate them without an explicit decision from the user.
   touched, so rule #9's module-mode check doesn't apply. Held per rule
   #10 out of caution even though this is a pure display-only change with
   no data write and no load-time mutation.
+- "Open Ops Hub" email button made role-aware — every portal link used to
+  point at `/user` for everyone (2026-11-30 — held for preview approval,
+  `lib/portalLink.js` (new)+`lib/resendClient.js`+`api/ops-sync.js`+
+  `api/cron-overdue-check.js`+`api/cron-backlinks-reminder.js`+
+  `api/inbound-email.js`+`api/send-welcome-email.js`, no migration, no
+  data writes): reported live by David (CEO/admin) — every notification
+  email's "Open Ops Hub" button landed him on the employee portal
+  (`/user`), not `/admin`. Root cause confirmed exactly as reported:
+  `process.env.APP_URL` is set in production to the EMPLOYEE portal's own
+  URL (`https://opshub.weblightmedia.com/user`), and both
+  `buildEmailHtml()`/`buildPlainEmailHtml()`'s own internal default-link
+  fallback and `api/cron-overdue-check.js`'s hardcoded daily-reminder link
+  used that value directly — carrying its `/user` path straight through to
+  every recipient regardless of role. New shared helper,
+  `lib/portalLink.js` (`portalOrigin()`/`portalPathForRole(role)`/
+  `portalLinkForRole(role)`), strips any path off `APP_URL` (reimplementing,
+  not importing, the same technique `api/cron-backlinks-reminder.js`'s own
+  `siteRoot()` already established for its own, unrelated confirm-link
+  fix) and re-attaches the path for the RECIPIENT's own role — `admin`/
+  `super`/`manager` → `/admin`; `member`/`user` → `/user`; an unrecognized
+  or missing role safely falls back to `/user`, never `/admin`.
+  **Deliberate, flagged deviation from the ticket's own suggested
+  mechanism (rule #7):** the ticket's step 2 suggested extending
+  `sendResendEmail()`'s roster-email lookup to also resolve role, used as
+  the fallback-link's role source. Investigated instead of implemented as
+  literally suggested — every real call site already has the recipient's
+  role synchronously available with no DB read needed:
+  `recipientKind` (`'admin'`/`'user'`, stamped on every notification row
+  `api/ops-sync.js`'s own collector/fire functions build, consumed inside
+  `maybeEmailNotification()` for both the single-notif and the 2+-notifs-
+  combined branch — this one fix point covers the overdue-nag, weekly
+  team-completion report, PTO report, and every other notification type
+  that routes through `insertNotifications()`), `person.kind`
+  (`email-team-broadcast`'s own `people` array), `sender.role` (`'admin'`/
+  `'member'`, already resolved by `resolveInboundSender()`/
+  `resolveActiveTeamMemberSender()` before `api/inbound-email.js`'s
+  confirmation reply is ever built), or a provably-fixed/narrow pool
+  (`cron-overdue-check.js`'s daily task reminder loops `ops_users` only,
+  never admins, so `'user'` is hardcoded there correctly, not a guess;
+  `cron-backlinks-reminder.js`'s new Sarah-escalation link uses the fixed
+  `'admin'` role, she's the primary-admin sentinel, never a roster
+  lookup). This is simpler and lower-risk than the suggested async lookup
+  (no new DB read, no new cache-staleness surface) while fully satisfying
+  the ticket's own acceptance criteria. `api/send-assignment-email.js` was
+  investigated and left untouched — its `link` is always supplied
+  explicitly by its only two callers (both already hardcode `/user`
+  correctly for their own fixed recipient types), so there's no default
+  to fix there. `vercel.json` confirmed to declare `/admin` (not `/index`)
+  as the real route to `index.html` — `api/send-welcome-email.js`'s
+  `safeHubUrl` fallback was standardized onto `/admin` to match, per the
+  ticket's own explicit instruction. Verified with a 10-check `node:test`
+  suite against the real, unmodified exports (fake in-memory Supabase
+  client + `node:test`'s `mock.module` for `lib/supabaseAdmin.js`, a
+  captured `global.fetch` standing in for the real Resend API, fixed-`Date`
+  overrides to open the `utcHour===7`/9am-ET gates deterministically — no
+  live Supabase/Resend access per rule #11): `portalOrigin()`'s path-
+  stripping across a plain `APP_URL`, a bare origin, a trailing slash, no
+  env var set, and a malformed value (safe fallback, never throws);
+  `portalPathForRole()`'s full role table including the safe unrecognized-
+  role fallback; `buildEmailHtml()`/`buildPlainEmailHtml()`'s own no-link-
+  at-all default still resolves to `/user` (regression); the real,
+  exported `insertNotifications()` end-to-end — an admin-kind row's email
+  gets `/admin`, a user-kind row's gets `/user`, both for the single-notif
+  and the combined-email branch, and an explicit per-notification `link`
+  still wins over the role-aware default (regression); the real
+  `cron-overdue-check.js` handler's daily reminder email links to `/user`;
+  the real `cron-backlinks-reminder.js`'s `sendSarahEscalation()` links to
+  `/admin`; `send-welcome-email.js`'s `safeHubUrl` fallback resolves
+  `/admin` for `kind:'admin'` and `/user` for `kind:'user'` when the
+  client omits `hubUrl`, and a client-supplied `hubUrl` still wins
+  (regression). `api/inbound-email.js`'s confirmation-reply link was
+  **not** exercised via a full webhook-signature-verified integration
+  test (this endpoint's raw-body/webhook-signature parsing is unrelated
+  complexity this fix doesn't touch) — verified instead via direct code
+  read (the line now reads `link: portalLinkForRole(sender.role)`,
+  replacing the old `link: process.env.APP_URL`) plus the
+  `portalPathForRole('member')`/`('admin')` unit test already covering
+  the exact mapping this call site depends on; flagged here rather than
+  silently treated as equivalent to the other six files' end-to-end
+  coverage. `node --input-type=module --check` (rule #9) clean on all 6
+  touched/new `api/*.js`/`lib/*.js` files. No HTML touched, so no
+  div-balance check applies. Held per rule #10 — touches
+  `api/ops-sync.js`'s notification-sending logic, even though this change
+  only affects outbound link construction, never a data write. **Still
+  needs the user's own live click-through confirmation on the Vercel
+  preview** (per the ticket's own "Verify before merge" section) — no
+  live Resend/email-sending access in this environment to confirm a real
+  email's button actually resolves correctly end-to-end in production
+  conditions.
 - Open — Phase 2: deferred `salesFunnelLevel`/`earnsCommission` edit-payload
   exclusion (now unblocked by #400); transcript-truncation intake loss;
   assignment-email rate-limiting; error-log pruning (broken `archived_at`
