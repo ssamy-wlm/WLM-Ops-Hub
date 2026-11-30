@@ -14201,11 +14201,19 @@ function _archiveUserCounts(u){
 // children (see the markup) so this iteration manages them correctly.
 let _usersViewMode = 'active';
 function _updateUsersToggleCounts(){
-  const all=(dbGet(DB_KEYS.users)||[]).filter(u=>u.seeded!==true);
-  const act=all.filter(u=>u.status!=='inactive').length;
-  const ina=all.filter(u=>u.status==='inactive').length;
-  const a=document.getElementById('usersActiveCount'); if(a) a.textContent='('+act+')';
-  const r=document.getElementById('usersArchiveCount'); if(r) r.textContent='('+ina+')';
+  // Active = total active PEOPLE the page shows, admins included: active
+  // members + active admins + the always-present primary admin (Sarah, the
+  // hardcoded protected row). Admins aren't seeded-filtered — the Admins card
+  // lists them all — so the count matches what's on screen. Inactive = the
+  // inactive members shown in the archive toggle (admins are never archived).
+  const members=(dbGet(DB_KEYS.users)||[]).filter(u=>u.seeded!==true);
+  const admins=(dbGet(DB_KEYS.admins)||[]);
+  const actMembers=members.filter(u=>u.status!=='inactive').length;
+  const actAdmins=admins.filter(a=>a.status!=='inactive').length;
+  const inaMembers=members.filter(u=>u.status==='inactive').length;
+  const PRIMARY_ADMIN=1; // Sarah Samy — always-present, always-active
+  const a=document.getElementById('usersActiveCount'); if(a) a.textContent='('+(actMembers+actAdmins+PRIMARY_ADMIN)+')';
+  const r=document.getElementById('usersArchiveCount'); if(r) r.textContent='('+inaMembers+')';
 }
 function setUsersSubtab(mode){
   _usersViewMode = (mode==='archive') ? 'archive' : 'active';
