@@ -3543,6 +3543,101 @@ Don't relitigate them without an explicit decision from the user.
   certified here — flagging this explicitly rather than treating it as
   silently covered, consistent with how every other owner-merged PR in
   this situation is documented.
+- Monthly "email Hydro Pure for the review-requests list" reminder
+  (2026-12-01 — held for preview approval; new automated write path +
+  cron, flagged per rule #13 before merge): the monthly Hydro Pure
+  review-requests email kept slipping with no owner for the follow-up —
+  added a standing automatic nudge. New
+  `api/cron-hydropure-review-reminder.js`, scheduled directly in
+  `vercel.json` at `"0 12 1 * *"` (12:00 UTC on the 1st, ~7-8am
+  America/New_York depending on DST) — unlike `cron-backlinks-
+  reminder.js`'s hourly-poll-plus-in-handler-gate pattern (needed there
+  for its own 3-day repeat/escalation logic), this fires once a month by
+  its own schedule with no extra in-handler day/hour gate, so there's no
+  `vercel.json`/handler lockstep risk to manage here. Idempotent via one
+  `ops_settings` row per UTC calendar month
+  (`hydroPureReminderSent:<YYYY-MM>`) — a repeat invocation the same
+  month (a platform retry, a redeploy) is a clean no-op. **Confirmed with
+  the user rather than guessed (rule #7), both of the ticket's own
+  explicit "confirm" points**: (1) "Shireen" in the original request is
+  Sherine Amin; (2) the reminder should fail to send while Hydro Pure is
+  anything other than an active client (the ticket's own optional
+  suggestion) — both confirmed yes.
+  **Recipients, resolved by identity against the live roster, never a
+  hardcoded email** — id first, an exact/unique-name fallback second
+  (`resolveTarget()`, exported for direct testing), across BOTH
+  `ops_admins` and `ops_users` combined, same "never guess an ambiguous
+  match" discipline as `api/ops-sync.js`'s `getApprovedLeaveIdSet` name
+  fallback: a 2+-way ambiguous name match, or a target found nowhere at
+  all, is skipped with a logged warning — never fatal to the other
+  recipients (verified directly: Sherine unresolvable still lets Sarah/
+  David get their reminder). David Joslin's `adm_david_joslin` id (from
+  the ticket, itself sourced from a long-disabled seed gremlin,
+  `_seedMissingAdmins()`) was deliberately NOT trusted as the sole
+  resolution path — the name fallback is what actually makes this
+  resilient regardless of which id his real live row carries; a test
+  fixture with his real row under a DIFFERENT id (`'david'`, not
+  `adm_david_joslin`) confirms the fallback catches him correctly. Sarah
+  Samy is NOT resolved via a roster lookup at all — she's the
+  primary-admin sentinel, confirmed throughout `api/ops-sync.js` to have
+  no `ops_admins` row of her own — addressed via the same fixed
+  `SARAH_EMAIL` constant `cron-backlinks-reminder.js` already uses for
+  exactly this reason. **Real gap caught and closed before it could
+  silently break this feature, same class of bug the 2026-09-28
+  David-email-suppression audit and the 2026-11-16 backlinksReminder
+  addition both already found**: David Joslin IS the same person as
+  `lib/resendClient.js`'s `DAVID_EMAIL` (the CEO — confirmed via the org
+  chart's own `'david'`/`'CEO & Founder'` entry in `index.html`), so
+  without adding this feature's own `'hydroPureReminder'` type to
+  `DAVID_EMAIL_ALLOWED_TYPES`, his real resolved email would have been
+  silently suppressed by that exact guard — added, verified both that
+  the new type passes through and that an unrelated type is still
+  correctly suppressed (regression). One email is sent PER recipient
+  (not a combined batch), each with its own `portalLinkForRole()` call
+  for that recipient's real role — an admin's (Sarah's/David's) button
+  opens `/admin`, Sherine's (a member) opens `/user`. **Active-client
+  gate**: Hydro Pure is looked up in `ops_clients` by name
+  (case-insensitive exact match via `.ilike('data->>name', ...)`, no
+  wildcard); found-and-not-`'active'` skips the WHOLE reminder for the
+  month (recorded, not an error — the nudge stops automatically if the
+  account is ever deactivated). Fails OPEN (still sends, with a logged
+  warning) on every other outcome — not found at all, ambiguous (2+
+  matches, never guessed which is real), or the lookup itself errors —
+  since this gate's only job is to suppress a reminder for a
+  CONFIRMED-inactive client; it must never be able to silently kill a
+  legitimate monthly reminder over an unrelated read problem. The
+  existing inactive-user-email guard inside `sendResendEmail()` applies
+  completely unchanged (all three recipients are active; nothing new
+  needed). Verified with a new 10-check `node:test` suite against the
+  real, unmodified exports (fake in-memory Supabase client +
+  `node:test`'s `mock.module` for `lib/supabaseAdmin.js`, a captured
+  `global.fetch` standing in for the real Resend API — no live Supabase/
+  Resend access per rule #11, throwaway local `@supabase/supabase-js`
+  stub package added to `node_modules` only for the run, removed
+  immediately after, never committed, same precedent as prior sessions'
+  suites): the David-allowlist addition both ways; `resolveTarget()`'s
+  id-match, name-fallback (David's real row under a deliberately
+  different id than the ticket's given one), unresolvable-target, and
+  ambiguous-name cases directly; the real handler end-to-end — 3
+  role-correct emails sent and the month recorded (the actual reported
+  feature); a second same-month invocation is a true no-op; Hydro Pure
+  set inactive skips every send and is recorded as skipped; Hydro Pure
+  not found at all still sends (fail-open), with the gap surfaced as a
+  warning; Sherine absent from the roster entirely still lets Sarah/
+  David get their reminder, with her own absence surfaced as a warning;
+  the `CRON_SECRET` guard rejects a bad/missing bearer token with zero
+  emails sent. `node --input-type=module --check` (rule #9) clean on
+  both touched/new files (`api/cron-hydropure-review-reminder.js`,
+  `lib/resendClient.js`); `vercel.json` confirmed still valid JSON after
+  adding the new monthly cron entry. No HTML touched, so no div-balance
+  check applies. Held per rule #10 and flagged per rule #13 BEFORE
+  merge — a brand-new automated write path (a cron that writes
+  `ops_settings` and sends email with no human clicking save) is exactly
+  the highest-risk category that rule calls out; still needs a
+  post-merge read-only Supabase integrity check (the
+  `hydroPureReminderSent:*` row's shape/recipients list on the real
+  first live run, and that exactly 3 emails actually reached Resend, not
+  more) before being considered fully closed, not just "app loads."
 - Open — Phase 2: deferred `salesFunnelLevel`/`earnsCommission` edit-payload
   exclusion (now unblocked by #400); transcript-truncation intake loss;
   assignment-email rate-limiting; error-log pruning (broken `archived_at`
