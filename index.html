@@ -43,7 +43,13 @@ window.addEventListener('appinstalled', function(){
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root {
-  --bg: #F7F7F5;
+  /* Floating redesign (Part B) — the mockup's exact airy page-tint value,
+     replacing the flatter #F7F7F5. Pure value change: --bg is already a
+     token every "light surface" element already reads from — this one
+     edit re-tints all of them consistently, with no selector/markup
+     touched. Own copy of user.html's identical change (hand-duplicated
+     per rule #3). */
+  --bg: #F4F6FA;
   --bg2: #E8F1FC;
   --card: #FFFFFF;
   --sidebar: #FFFFFF;
@@ -95,7 +101,12 @@ window.addEventListener('appinstalled', function(){
   --radius-sm: 12px;
 }
 *{box-sizing:border-box;margin:0;padding:0;}
-body{font-family:'Poppins',sans-serif;background:linear-gradient(160deg,var(--bg) 0%,var(--bg2) 100%);color:var(--text);min-height:100vh;overflow-x:hidden;}
+/* Floating redesign (Part B) — airy, faintly-tinted page background, same
+   treatment as user.html's identical copy (hand-duplicated per rule #3):
+   the existing diagonal wash stays, plus two large, very low-opacity
+   radial tints (navy top-left, gold bottom-right) so cards visibly lift
+   off the page. */
+body{font-family:'Poppins',sans-serif;background:linear-gradient(160deg,var(--bg) 0%,var(--bg2) 100%),radial-gradient(ellipse 900px 700px at 0% 0%,rgba(26,58,110,.05),transparent 60%),radial-gradient(ellipse 900px 700px at 100% 100%,rgba(245,176,0,.06),transparent 60%);background-blend-mode:normal;color:var(--text);min-height:100vh;overflow-x:hidden;}
 
 /* ── PWA (Option 1) — phone polish ──
    16px+ on every text input/select at phone widths only (desktop keeps its
@@ -313,11 +324,11 @@ body{ padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inse
 .card-header{padding:18px 22px 0;display:flex;align-items:center;justify-content:space-between;}
 .card-title{font-family:'Poppins',sans-serif;font-size:16px;color:var(--text-dark);}
 .card-sub{font-size:12px;color:var(--text-light);margin-top:2px;}
-.card-body{padding:18px 22px;}
+.card-body{padding:20px 24px;}
 
 /* ── OPERATIONS PAGE ── */
-.ops-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px;}
-.ops-grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;margin-bottom:18px;}
+.ops-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px;}
+.ops-grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px;margin-bottom:20px;}
 /* Mobile audit (2026-10-26) — see user.html's identical copy of this
    comment (rule #3, hand-duplicated). */
 @media(max-width:600px){
@@ -360,7 +371,7 @@ body{ padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inse
 .badge-blue{background:rgba(45,107,182,.1);color:var(--text);}
 
 /* Pulse card */
-.pulse-card{background:var(--card);border-radius:var(--r);border:1px solid var(--border);padding:20px;margin-bottom:18px;}
+.pulse-card{background:var(--card);border-radius:var(--r);border:1px solid var(--border);padding:20px;margin-bottom:18px;box-shadow:var(--sh);}
 .pulse-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
 .pulse-title{font-family:'Poppins',sans-serif;font-size:16px;color:var(--text-dark);}
 .pulse-user{display:flex;align-items:center;gap:12px;background:var(--bg);border-radius:var(--radius-sm);padding:12px 14px;margin-bottom:10px;}
@@ -369,7 +380,7 @@ body{ padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inse
 .pulse-msg{text-align:center;padding:14px;background:rgba(45,107,182,.06);border-radius:var(--radius-sm);font-size:13px;color:var(--text-mid);font-style:italic;}
 
 /* EOD section */
-.eod-section{background:var(--card);border-radius:var(--r);border:1px solid var(--border);padding:20px;margin-bottom:18px;}
+.eod-section{background:var(--card);border-radius:var(--r);border:1px solid var(--border);padding:20px;margin-bottom:18px;box-shadow:var(--sh);}
 .eod-empty{text-align:center;padding:24px;color:var(--text-light);font-size:13px;}
 
 /* Chain of command */
@@ -408,13 +419,13 @@ body{ padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inse
 .report-tab{padding:7px 18px;border-radius:7px;font-size:13px;font-weight:600;cursor:pointer;color:var(--text-mid);transition:all .15s;}
 .report-tab.active{background:var(--card);color:var(--text);box-shadow:0 1px 6px rgba(45,107,182,.1);}
 .report-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px;}
-.report-metric{background:var(--card);border-radius:12px;border:1px solid var(--border);padding:16px;text-align:center;}
+.report-metric{background:var(--card);border-radius:var(--radius-sm);border:1px solid var(--border);padding:18px 16px;text-align:center;box-shadow:var(--sh);}
 .rm-val{font-family:'Poppins',sans-serif;font-size:26px;color:var(--text-dark);margin-bottom:4px;}
 .rm-label{font-size:11px;color:var(--text-light);text-transform:uppercase;letter-spacing:.07em;}
 .rm-change{font-size:11px;margin-top:4px;}
 .rm-up{color:var(--green);}
 .rm-down{color:var(--red);}
-.week-card{background:var(--card);border-radius:12px;border:1px solid var(--border);padding:18px;margin-bottom:12px;}
+.week-card{background:var(--card);border-radius:var(--radius-sm);border:1px solid var(--border);padding:18px;margin-bottom:12px;box-shadow:var(--sh);}
 .wk-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
 .wk-num{width:32px;height:32px;background:var(--text);border-radius:8px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:700;flex-shrink:0;}
 .wk-date{font-size:14px;font-weight:700;color:var(--text-dark);}
@@ -427,7 +438,7 @@ body{ padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inse
 .note-win{color:var(--green);}
 .note-issue{color:var(--red);}
 
-.blocker-item{background:var(--card);border-radius:12px;border:1px solid var(--border);padding:16px;margin-bottom:10px;transition:box-shadow .2s;}
+.blocker-item{background:var(--card);border-radius:var(--radius-sm);border:1px solid var(--border);padding:16px;margin-bottom:10px;box-shadow:var(--sh);transition:box-shadow .2s;}
 .blocker-item:hover{box-shadow:var(--sh-md);}
 .blocker-header{display:flex;align-items:center;gap:10px;margin-bottom:8px;}
 .blocker-title{font-size:14px;font-weight:700;color:var(--text-dark);flex:1;}
@@ -452,14 +463,14 @@ body{ padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inse
 .brand-sub{font-size:11.5px;color:var(--text-mid);margin-top:2px;}
 
 /* ── DECISION RIGHTS ── */
-.dr-item{background:var(--card);border-radius:12px;border:1px solid var(--border);padding:16px;margin-bottom:10px;}
+.dr-item{background:var(--card);border-radius:var(--radius-sm);border:1px solid var(--border);padding:16px;margin-bottom:10px;box-shadow:var(--sh);}
 .dr-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
 .dr-area{font-size:14px;font-weight:700;color:var(--text-dark);}
 .dr-owner{font-size:12px;color:var(--text);background:rgba(45,107,182,.1);padding:3px 10px;border-radius:20px;}
 .dr-desc{font-size:13px;color:var(--text-mid);}
 
 /* ── INFRASTRUCTURE ── */
-.infra-card{background:var(--card);border-radius:12px;border:1px solid var(--border);padding:18px;margin-bottom:10px;}
+.infra-card{background:var(--card);border-radius:var(--radius-sm);border:1px solid var(--border);padding:18px;margin-bottom:10px;box-shadow:var(--sh);}
 .cred-item{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);}
 .cred-item:last-child{border-bottom:none;}
 .cred-name{font-size:13px;font-weight:600;color:var(--text-dark);}
@@ -529,7 +540,7 @@ body{ padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inse
 .admin-level-badge{font-size:11px;font-weight:600;padding:4px 11px;border-radius:20px;white-space:nowrap;}
 .admin-notif-btn{width:34px;height:34px;border-radius:50%;background:var(--bg);border:1px solid var(--border);color:var(--text-dark);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:15px;position:relative;flex-shrink:0;}
 .admin-notif-dot{min-width:16px;height:16px;padding:0 3px;box-sizing:border-box;background:var(--red,#e05555);border-radius:999px;position:absolute;top:-4px;right:-4px;border:2px solid var(--card);display:none;align-items:center;justify-content:center;font-size:10px;line-height:1;font-weight:800;color:#fff;font-family:Arial,sans-serif;}
-.admin-notif-panel{display:none;position:absolute;top:44px;right:0;width:340px;max-height:420px;overflow-y:auto;background:var(--card);border:1px solid var(--border);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);z-index:200;color:var(--text-dark);text-align:left;}
+.admin-notif-panel{display:none;position:absolute;top:44px;right:0;width:340px;max-height:420px;overflow-y:auto;background:var(--card);border:1px solid var(--border);border-radius:var(--radius-sm);box-shadow:0 8px 24px rgba(0,0,0,.18);z-index:200;color:var(--text-dark);text-align:left;}
 .admin-avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#2E5DA6,#5B84C4);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
 /* Permanent "?" help panel (Help System PR 3) — same round-button look as
    .admin-notif-btn, but a full-height right-side drawer instead of a small
@@ -576,7 +587,7 @@ body{ padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inse
    content wrap instead of forcing itself wider than its allotted space. */
 .ov-top-grid{display:flex;flex-direction:column;gap:18px;}
 .admin-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px;}
-.admin-stat{background:var(--card);border-radius:12px;border:1px solid var(--border);padding:18px;text-align:center;}
+.admin-stat{background:var(--card);border-radius:var(--radius-sm);border:1px solid var(--border);padding:18px;text-align:center;box-shadow:var(--sh);}
 .as-val{font-family:'Poppins',sans-serif;font-size:26px;color:var(--text-dark);}
 .as-label{font-size:11px;color:var(--text-light);text-transform:uppercase;letter-spacing:.07em;margin-top:4px;}
 
@@ -614,7 +625,7 @@ td .td-sub{font-size:11px;color:var(--text-light);margin-top:2px;}
    open, same escape-the-clipping-ancestor technique position:fixed always
    needs. */
 .row-actions-dropdown{position:relative;display:inline-block;}
-.row-actions-menu{display:none;position:fixed;min-width:190px;background:var(--card);border:1px solid var(--border);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);z-index:2000;padding:6px;}
+.row-actions-menu{display:none;position:fixed;min-width:190px;background:var(--card);border:1px solid var(--border);border-radius:var(--radius-sm);box-shadow:0 8px 24px rgba(0,0,0,.18);z-index:2000;padding:6px;}
 .row-actions-menu button{display:block;width:100%;text-align:left;padding:8px 10px;border:none;background:none;cursor:pointer;font-size:12.5px;font-weight:600;border-radius:7px;color:var(--text-dark);}
 .row-actions-menu button:hover,.row-actions-menu button:focus-visible{background:var(--bg);outline:none;}
 .row-actions-menu button.row-actions-menu-danger{color:var(--red);}
@@ -687,7 +698,7 @@ td .td-sub{font-size:11px;color:var(--text-light);margin-top:2px;}
 .page-section.active{display:block;}
 
 /* ── ORG CHART ── */
-.org-node{position:relative;background:var(--card);border:1.5px solid var(--border);border-radius:12px;padding:12px 14px;text-align:center;min-width:130px;max-width:160px;box-shadow:var(--shadow);transition:box-shadow .2s,transform .2s;}
+.org-node{position:relative;background:var(--card);border:1.5px solid var(--border);border-radius:var(--radius-sm);padding:12px 14px;text-align:center;min-width:130px;max-width:160px;box-shadow:var(--shadow);transition:box-shadow .2s,transform .2s;}
 .org-node:hover{box-shadow:var(--sh-md);transform:translateY(-2px);}
 .org-ceo{border-color:var(--text);border-width:2px;background:linear-gradient(135deg,rgba(45,107,182,.06),rgba(135,171,213,.08));}
 .org-director{border-color:var(--accent);}
@@ -702,7 +713,7 @@ td .td-sub{font-size:11px;color:var(--text-light);margin-top:2px;}
 .org-connector-h{position:absolute;height:2px;background:var(--border-hover);z-index:0;}
 
 /* ── CREDENTIAL FULL CARDS ── */
-.cred-full-card{background:var(--card);border:1px solid var(--border);border-radius:12px;margin-bottom:12px;overflow:hidden;transition:box-shadow .2s;}
+.cred-full-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius-sm);margin-bottom:12px;overflow:hidden;box-shadow:var(--sh);transition:box-shadow .2s;}
 .cred-full-card:hover{box-shadow:var(--sh-md);}
 .cred-card-top{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:var(--bg);border-bottom:1px solid var(--border);}
 .cred-card-fields{padding:14px 16px;}
@@ -7293,7 +7304,7 @@ window.switchAdminTab = function(el, tab){
 .feed-desc{font-size:12px;color:var(--text-mid);margin-top:2px;}
 .feed-time{font-size:11px;color:var(--text-light);margin-top:3px;}
 .feed-badge{font-size:10px;font-weight:700;padding:2px 8px;border-radius:var(--radius-sm);margin-left:6px;}
-.summary-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);margin-bottom:14px;overflow:hidden;}
+.summary-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);margin-bottom:14px;overflow:hidden;box-shadow:var(--sh);}
 .summary-card-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:var(--bg);}
 .summary-card-body{padding:20px;}
 .sum-metric{background:var(--bg);border-radius:var(--radius-sm);padding:12px 16px;text-align:center;}
@@ -7302,7 +7313,7 @@ window.switchAdminTab = function(el, tab){
 /* ── Admin Messaging ── */
 .msg-layout{display:grid;grid-template-columns:260px 1fr;gap:20px;height:580px;}
 .msg-inbox-list{display:flex;flex-direction:column;gap:6px;overflow-y:auto;height:100%;}
-.msg-inbox-item{display:flex;align-items:center;gap:12px;padding:11px 13px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);cursor:pointer;transition:background .15s;}
+.msg-inbox-item{display:flex;align-items:center;gap:12px;padding:11px 13px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);cursor:pointer;box-shadow:var(--sh);transition:background .15s,box-shadow .15s,transform .15s;}
 .msg-inbox-item:hover{background:var(--bg2);}
 .msg-inbox-item.msg-active{border-color:var(--text);background:var(--bg2);}
 .msg-inbox-avatar{width:36px;height:36px;border-radius:50%;background:var(--text);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;}
@@ -7329,7 +7340,7 @@ window.switchAdminTab = function(el, tab){
 .rm-page-title{font-family:'Poppins',sans-serif;font-size:22px;color:var(--text-dark);display:flex;align-items:center;gap:10px;}
 .rm-lock-icon{font-size:16px;opacity:.55;}
 .rm-page-sub{font-size:12px;color:var(--text-light);margin-top:4px;}
-.rm-transcript-panel{background:var(--card);border-radius:var(--r);border:1px solid var(--border);padding:24px;margin-bottom:24px;}
+.rm-transcript-panel{background:var(--card);border-radius:var(--r);border:1px solid var(--border);padding:24px;margin-bottom:24px;box-shadow:var(--sh);}
 .rm-transcript-title{font-family:'Poppins',sans-serif;font-size:15px;color:var(--text-dark);margin-bottom:16px;display:flex;align-items:center;gap:8px;}
 .rm-transcript-inputs{display:grid;grid-template-columns:1fr 180px;gap:12px;margin-bottom:12px;}
 .rm-transcript-textarea{width:100%;min-height:140px;resize:vertical;padding:12px 14px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:13px;font-family:inherit;background:var(--bg);color:var(--text-dark);outline:none;transition:border-color .15s;margin-bottom:12px;box-sizing:border-box;}
@@ -7343,7 +7354,7 @@ window.switchAdminTab = function(el, tab){
 .rm-filter-btn:hover{border-color:var(--text);color:var(--text);}
 .rm-filter-btn.rm-active{background:var(--text);color:#fff;border-color:var(--text);}
 .rm-cols{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:28px;}
-.rm-col{background:var(--card);border-radius:var(--r);border:1px solid var(--border);overflow:hidden;display:flex;flex-direction:column;transition:box-shadow .15s;}
+.rm-col{background:var(--card);border-radius:var(--r);border:1px solid var(--border);overflow:hidden;display:flex;flex-direction:column;box-shadow:var(--sh);transition:box-shadow .15s;}
 .rm-col.drag-over{box-shadow:0 0 0 2px #2E5DA6;background:rgba(45,107,182,.04);}
 .rm-col-7{border-top:3px solid #c2185b;}
 .rm-col-30{border-top:3px solid #e05555;}
@@ -7398,8 +7409,8 @@ window.switchAdminTab = function(el, tab){
 /* Task card list (2026-08-28) — replaces the old <table> row layout in
    both Task Assignments (index.html, here) and My Tasks (user.html, its
    own hand-duplicated copy per the zero-shared-code rule). */
-.ta-task-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px 16px;cursor:pointer;transition:border-color .15s,box-shadow .15s;}
-.ta-task-card:hover{border-color:var(--accent,#2E5DA6);box-shadow:0 2px 10px rgba(0,0,0,.06);}
+.ta-task-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px 16px;cursor:pointer;box-shadow:var(--sh);transition:border-color .15s,box-shadow .15s,transform .15s;}
+.ta-task-card:hover{border-color:var(--accent,#2E5DA6);box-shadow:var(--sh-md);transform:translateY(-1px);}
 .ta-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:10px;}
 .ta-card-title{font-weight:600;color:var(--text-dark);font-size:13.5px;}
 .ta-card-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;}
