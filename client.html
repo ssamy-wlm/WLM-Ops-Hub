@@ -48,6 +48,30 @@
   --off-white: #F7F7F5;
   --cool-grey: #E0E4EC;
 
+  /* ── Redesign token pack (Phase 1 item #1) — minimal, deliberate touch
+     to this one file: the full card redesign for the Tracker is its own
+     separate item (#3), NOT started here. This block exists so the
+     SERVICE_STATUSES colors below (the one place this file renders the
+     same service status user.html/index.html also render) can use the
+     SAME canonical tokens those two files now use — without this, the
+     exact same service would show a DIFFERENT status color depending on
+     whether it's viewed here or in either portal, which is the kind of
+     drift rule #3 exists to catch. Own copy of user.html/index.html's
+     identical block (hand-duplicated per rule #3). */
+  --navy: #1A3A6E;
+  --blue: #2E5DA6;
+  --sky: #E8F1FC;
+  --gold-d: #C98F00;
+  --green-t: #E3F5EC;
+  --red-t: #FBE6E6;
+  --amber: #D97706;
+  --amber-t: #FBEBD6;
+  --lav: #ECE9FB;
+  --lav-ink: #5A4BD1;
+  --sh: 0 2px 12px rgba(26,58,110,.08);
+  --sh-md: 0 10px 34px rgba(26,58,110,.14);
+  --r: 18px;
+  --radius-sm: 12px;
 }
 *{box-sizing:border-box;margin:0;padding:0;}
 body{font-family:'Poppins',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
@@ -6030,18 +6054,26 @@ function markServiceDone(clientId, serviceId, locationId){
 // service already assigned to the caller (checkMemberClientWrite is
 // whole-service, not per-field — see api/ops-sync.js) — a member can set
 // this on their own assigned services, same as any other field.
-// color/bg use the app's existing semantic CSS vars (--red/--green/--accent,
-// matching the calendar legend's overdue/on-track colors) rather than
-// one-off hex values, so a status color can never drift from the rest of
-// the app. Every place a status renders (Tracker, My Work card view) reads
-// from this one array via _svcStatusMeta() — never re-derives its own
-// color. Text label always renders alongside the color (never color alone),
-// so this stays readable for color-blind users.
+// color/bg now resolve through the ONE canonical status→color mapping
+// (Phase 1 item #1, design-token pack): Not started=sky/blue · In
+// progress=gold/cream · Stuck→Blocked bucket=amber · Done=green. 'stuck'
+// moved from --red to --amber here specifically — under the old ad-hoc
+// colors it was indistinguishable from an overdue item; the new mapping
+// treats "blocked/stuck" and "overdue" as two different signals on
+// purpose. Kept in sync with user.html/index.html's identical copies
+// (hand-duplicated per rule #3 — this file shares no CSS with either),
+// since all three render the SAME service's status and must never show
+// three different colors for it; the rest of this file's Tracker card
+// styling is untouched — that's a separate item (#3). Every place a
+// status renders (Tracker, My Work card view) reads from this one array
+// via _svcStatusMeta() — never re-derives its own color. Text label
+// always renders alongside the color (never color alone), so this stays
+// readable for color-blind users.
 const SERVICE_STATUSES = [
-  { value:'not_started', label:'Not Started', color:'var(--text-light)', bg:'var(--cool-grey)' },
-  { value:'in_progress', label:'In Progress',  color:'var(--accent)',    bg:'var(--bg2)' },
-  { value:'stuck',       label:'Stuck',        color:'var(--red)',       bg:'rgba(224,85,85,.12)' },
-  { value:'done',        label:'Done',         color:'var(--green)',    bg:'rgba(34,160,107,.12)' },
+  { value:'not_started', label:'Not Started', color:'var(--blue)',    bg:'var(--sky)' },
+  { value:'in_progress', label:'In Progress',  color:'var(--gold-d)', bg:'var(--cream)' },
+  { value:'stuck',       label:'Stuck',        color:'var(--amber)',  bg:'var(--amber-t)' },
+  { value:'done',        label:'Done',         color:'var(--green)',  bg:'var(--green-t)' },
 ];
 function _svcStatusMeta(value){ return SERVICE_STATUSES.find(s=>s.value===value)||SERVICE_STATUSES[0]; }
 function _svcStatus(svc){ return svc?.workStatus || 'not_started'; }

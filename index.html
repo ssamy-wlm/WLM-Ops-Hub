@@ -72,6 +72,27 @@ window.addEventListener('appinstalled', function(){
   --off-white: #F7F7F5;
   --cool-grey: #E0E4EC;
 
+  /* ── Redesign token pack (Phase 1 item #1, approved mockup) ──────────
+     New names only — no existing variable above is removed/renamed, so
+     every pre-existing var(--whatever) usage keeps working unchanged.
+     Own copy of user.html's identical block (hand-duplicated per rule
+     #3 — this file shares no CSS with that one). This file has no dark/
+     navy theme toggle of its own (unlike user.html), so there's no
+     theme-override block to extend here. */
+  --navy: #1A3A6E;
+  --blue: #2E5DA6;
+  --sky: #E8F1FC;
+  --gold-d: #C98F00;
+  --green-t: #E3F5EC;
+  --red-t: #FBE6E6;
+  --amber: #D97706;
+  --amber-t: #FBEBD6;
+  --lav: #ECE9FB;
+  --lav-ink: #5A4BD1;
+  --sh: 0 2px 12px rgba(26,58,110,.08);
+  --sh-md: 0 10px 34px rgba(26,58,110,.14);
+  --r: 18px;
+  --radius-sm: 12px;
 }
 *{box-sizing:border-box;margin:0;padding:0;}
 body{font-family:'Poppins',sans-serif;background:linear-gradient(160deg,var(--bg) 0%,var(--bg2) 100%);color:var(--text);min-height:100vh;overflow-x:hidden;}
@@ -107,7 +128,7 @@ body{font-family:'Poppins',sans-serif;background:linear-gradient(160deg,var(--bg
   .tpa-person-tbl thead, .mobile-stack-tbl thead{display:none;}
   .tpa-person-tbl, .tpa-person-tbl tbody, .tpa-person-tbl tr, .tpa-person-tbl td,
   .mobile-stack-tbl, .mobile-stack-tbl tbody, .mobile-stack-tbl tfoot, .mobile-stack-tbl tr, .mobile-stack-tbl td{display:block;width:100%;}
-  .tpa-person-tbl tr, .mobile-stack-tbl tr{border:1px solid var(--border);border-radius:10px;margin:10px;padding:4px 0;}
+  .tpa-person-tbl tr, .mobile-stack-tbl tr{border:1px solid var(--border);border-radius:var(--radius-sm);margin:10px;padding:4px 0;}
   .tpa-person-tbl td, .mobile-stack-tbl td{text-align:right!important;padding:6px 14px!important;border-bottom:none!important;display:flex;align-items:center;justify-content:space-between;gap:10px;max-width:none!important;white-space:normal!important;text-overflow:clip!important;}
   .tpa-person-tbl td[data-label]::before, .mobile-stack-tbl td[data-label]::before{content:attr(data-label);font-size:10.5px;font-weight:700;color:var(--text-light);text-transform:uppercase;letter-spacing:.06em;text-align:left;}
   .tpa-person-tbl td[data-label=""], .mobile-stack-tbl td[data-label=""]{font-size:14px!important;padding-bottom:8px!important;border-bottom:1px solid var(--border)!important;margin-bottom:4px;}
@@ -158,7 +179,7 @@ body{ padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inse
 
 /* ── LOGIN ── */
 .login-screen{display:flex;align-items:center;justify-content:center;min-height:100vh;background:#152444;}
-.login-box{background:var(--card);border-radius:14px;padding:48px 44px;width:420px;box-shadow:var(--shadow-md);border:1px solid var(--border);}
+.login-box{background:var(--card);border-radius:var(--r);padding:48px 44px;width:420px;box-shadow:var(--sh-md);border:1px solid var(--border);}
 .login-logo{display:flex;flex-direction:column;align-items:center;gap:10px;margin-bottom:28px;justify-content:center;}
 .login-logo-icon{display:flex;align-items:center;justify-content:center;}
 .login-logo-icon svg{width:34px;height:auto;display:block;}
@@ -168,9 +189,9 @@ body{ padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inse
 .login-sub{font-size:13px;color:var(--text-light);text-align:center;margin-bottom:28px;}
 .form-group{margin-bottom:16px;}
 .form-label{display:block;font-size:12px;font-weight:700;color:var(--text);margin-bottom:6px;letter-spacing:.06em;text-transform:uppercase;}
-.form-input{width:100%;padding:11px 14px;border:1.5px solid var(--border);border-radius:10px;font-family:'Poppins',sans-serif;font-size:14px;color:var(--text-dark);background:#fafcff;transition:border-color .2s;}
+.form-input{width:100%;padding:11px 14px;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-family:'Poppins',sans-serif;font-size:14px;color:var(--text-dark);background:#fafcff;transition:border-color .2s;}
 .form-input:focus{outline:none;border-color:var(--text);background:#fff;}
-.btn{display:inline-flex;align-items:center;gap:8px;padding:11px 22px;border-radius:10px;font-family:'Poppins',sans-serif;font-size:14px;font-weight:700;cursor:pointer;border:none;transition:all .2s;}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:11px 22px;border-radius:var(--radius-sm);font-family:'Poppins',sans-serif;font-size:14px;font-weight:700;cursor:pointer;border:none;transition:all .2s;}
 .btn-primary{background:var(--btn);color:#FFFFFF;width:100%;justify-content:center;margin-top:8px;font-weight:800;}
 .btn-primary:hover{background:var(--btn-hover);color:#fff;transform:translateY(-1px);}
 .btn-blue{background:var(--text);color:#fff;}
@@ -193,7 +214,7 @@ body{ padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inse
    above documents, just without that class's non-gold "toggle" look. */
 .ta-status-pill{padding:6px 14px;border-radius:20px;font-size:12px;font-weight:600;border:1.5px solid var(--border-hover);background:transparent;color:var(--text-dark);cursor:pointer;transition:all .15s;}
 .ta-status-pill.active{background:var(--gold);color:#fff;border-color:var(--gold);font-weight:700;}
-.ta-status-pill .ta-pill-count{font-size:10px;background:var(--bg2);border-radius:10px;padding:1px 6px;margin-left:4px;color:var(--text-dark);}
+.ta-status-pill .ta-pill-count{font-size:10px;background:var(--bg2);border-radius:var(--radius-sm);padding:1px 6px;margin-left:4px;color:var(--text-dark);}
 .ta-status-pill.active .ta-pill-count{background:rgba(255,255,255,.28);color:#fff;}
 .ta-cat-pill{padding:4px 12px;border-radius:20px;font-size:11px;font-weight:600;border:1.5px solid var(--border-hover);background:transparent;color:var(--text-dark);cursor:pointer;transition:all .15s;}
 .ta-cat-pill.active{background:var(--gold);color:#fff;border-color:var(--gold);font-weight:700;}
@@ -229,14 +250,14 @@ body{ padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inse
 .sidebar-nav{flex:1;padding:14px 10px;overflow-y:auto;}
 .nav-group-label{font-size:10px;font-weight:700;color:var(--text-light);letter-spacing:.12em;text-transform:uppercase;padding:14px 10px 6px;display:flex;align-items:center;gap:6px;}
 .nav-group-label::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--accent);flex-shrink:0;}
-.nav-item{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:10px;cursor:pointer;font-size:13.5px;font-weight:600;color:var(--text-mid);transition:all .15s;margin-bottom:3px;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:var(--radius-sm);cursor:pointer;font-size:13.5px;font-weight:600;color:var(--text-mid);transition:all .15s;margin-bottom:3px;}
 .nav-item:hover{background:var(--bg);color:var(--text-dark);transform:translateX(2px);}
 .nav-item.active{background:linear-gradient(90deg,rgba(45,107,182,.12),rgba(45,107,182,.05));color:var(--text);border-left:3px solid var(--text);box-shadow:0 2px 10px rgba(45,107,182,.15);}
 .nav-item .ni{font-size:14px;flex-shrink:0;width:26px;height:26px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;background:var(--bg2);transition:transform .15s;}
 .nav-item:hover .ni{transform:scale(1.08);}
 .nav-item.active .ni{box-shadow:0 1px 4px rgba(0,0,0,.1);}
 .sidebar-user{padding:14px 16px;border-top:1px solid var(--border);}
-.sidebar-user-card{display:flex;align-items:center;gap:10px;background:var(--bg);border-radius:10px;padding:10px 12px;}
+.sidebar-user-card{display:flex;align-items:center;gap:10px;background:var(--bg);border-radius:var(--radius-sm);padding:10px 12px;}
 .avatar{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#2E5DA6,#5B84C4);display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:700;flex-shrink:0;overflow:hidden;}
 .avatar img{width:100%;height:100%;object-fit:cover;}
 .su-name{font-size:13px;font-weight:700;color:var(--text-dark);line-height:1.2;}
@@ -280,8 +301,8 @@ body{ padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inse
 .content{padding:28px 32px;flex:1;}
 
 /* ── CARDS ── */
-.card{background:var(--card);border-radius:14px;border:1px solid var(--border);box-shadow:var(--shadow);transition:box-shadow .2s;}
-.card:hover{box-shadow:var(--shadow-md);}
+.card{background:var(--card);border-radius:var(--r);border:1px solid var(--border);box-shadow:var(--shadow);transition:box-shadow .2s;}
+.card:hover{box-shadow:var(--sh-md);}
 /* Overview stat cards (Tasks Assigned/Done, Services Assigned/Done, Overdue,
    Blocked/Stuck, Team % Done) are clickable drill-downs — cursor + a visible
    hover state (border color + lift), layered on top of the plain .card
@@ -303,8 +324,8 @@ body{ padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inse
   .ops-grid, .ops-grid-3{grid-template-columns:1fr;}
   .ops-grid > *, .ops-grid-3 > *{min-width:0;}
 }
-.stat-card{background:var(--card);border-radius:14px;border:1px solid var(--border);padding:20px;box-shadow:var(--shadow);transition:transform .2s,box-shadow .2s;}
-.stat-card:hover{transform:translateY(-2px);box-shadow:var(--shadow-md);}
+.stat-card{background:var(--card);border-radius:var(--r);border:1px solid var(--border);padding:20px;box-shadow:var(--shadow);transition:transform .2s,box-shadow .2s;}
+.stat-card:hover{transform:translateY(-2px);box-shadow:var(--sh-md);}
 
 /* ── Dashboard landing (Phase 1 item #2) — new component classes ONLY,
    all under a 'dash-' prefix so nothing here touches an existing selector
@@ -320,7 +341,7 @@ body{ padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inse
 .dash-hero-sub{display:flex;gap:10px;flex-wrap:wrap;}
 .dash-hero-pill{background:rgba(255,255,255,.16);border-radius:20px;padding:5px 12px;font-size:12.5px;font-weight:700;}
 .dash-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:18px;}
-.dash-tile{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px 18px;box-shadow:var(--shadow);cursor:pointer;transition:transform .15s,box-shadow .15s;}
+.dash-tile{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:16px 18px;box-shadow:var(--shadow);cursor:pointer;transition:transform .15s,box-shadow .15s;}
 .dash-tile:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(0,0,0,.08);}
 .dash-tile-value{font-size:26px;font-weight:800;color:var(--text-dark);}
 .dash-tile-label{font-size:11px;font-weight:700;color:var(--text-light);text-transform:uppercase;letter-spacing:.04em;margin-top:4px;display:flex;align-items:center;}
@@ -339,35 +360,58 @@ body{ padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inse
 .badge-working{background:#e8f8f0;color:var(--green);}
 .badge-pending{background:#fff8e8;color:var(--orange);}
 .badge-issue{background:#fde8e8;color:var(--red);}
+
+/* ── ONE status→color mapping (Phase 1 item #1, design-token pack) ──────
+   Not started=sky/blue · In progress=gold/cream · In review=lavender ·
+   Done=green · Overdue=red · Blocked=amber — the exact mapping table from
+   the approved mockup, applied everywhere a status badge/pill/dot renders
+   in this file. Compose with the existing .status-badge base above for a
+   full pill (class="status-badge st-done"), or use .status-dot alone for
+   a bare colored dot (the small circular indicators this file already has
+   several of). Own copy of user.html's identical block (hand-duplicated
+   per rule #3 — this file shares no CSS with that one). */
+.st-notstarted{background:var(--sky);color:var(--blue);}
+.st-inprogress{background:var(--cream);color:var(--gold-d);}
+.st-review{background:var(--lav);color:var(--lav-ink);}
+.st-done{background:var(--green-t);color:var(--green);}
+.st-overdue{background:var(--red-t);color:var(--red);}
+.st-blocked{background:var(--amber-t);color:var(--amber);}
+.status-dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex-shrink:0;}
+.status-dot.st-notstarted{background:var(--blue);}
+.status-dot.st-inprogress{background:var(--gold);}
+.status-dot.st-review{background:var(--lav-ink);}
+.status-dot.st-done{background:var(--green);}
+.status-dot.st-overdue{background:var(--red);}
+.status-dot.st-blocked{background:var(--amber);}
 .badge-blue{background:rgba(45,107,182,.1);color:var(--text);}
 
 /* Pulse card */
-.pulse-card{background:var(--card);border-radius:14px;border:1px solid var(--border);padding:20px;margin-bottom:18px;}
+.pulse-card{background:var(--card);border-radius:var(--r);border:1px solid var(--border);padding:20px;margin-bottom:18px;}
 .pulse-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
 .pulse-title{font-family:'Poppins',sans-serif;font-size:16px;color:var(--text-dark);}
-.pulse-user{display:flex;align-items:center;gap:12px;background:var(--bg);border-radius:10px;padding:12px 14px;margin-bottom:10px;}
+.pulse-user{display:flex;align-items:center;gap:12px;background:var(--bg);border-radius:var(--radius-sm);padding:12px 14px;margin-bottom:10px;}
 .pulse-name{font-size:14px;font-weight:700;color:var(--text-dark);}
 .pulse-role{font-size:12px;color:var(--text-light);}
-.pulse-msg{text-align:center;padding:14px;background:rgba(45,107,182,.06);border-radius:10px;font-size:13px;color:var(--text-mid);font-style:italic;}
+.pulse-msg{text-align:center;padding:14px;background:rgba(45,107,182,.06);border-radius:var(--radius-sm);font-size:13px;color:var(--text-mid);font-style:italic;}
 
 /* EOD section */
-.eod-section{background:var(--card);border-radius:14px;border:1px solid var(--border);padding:20px;margin-bottom:18px;}
+.eod-section{background:var(--card);border-radius:var(--r);border:1px solid var(--border);padding:20px;margin-bottom:18px;}
 .eod-empty{text-align:center;padding:24px;color:var(--text-light);font-size:13px;}
 
 /* Chain of command */
-.coc-item{display:flex;align-items:center;gap:12px;padding:12px;border-radius:10px;background:var(--bg);margin-bottom:8px;}
+.coc-item{display:flex;align-items:center;gap:12px;padding:12px;border-radius:var(--radius-sm);background:var(--bg);margin-bottom:8px;}
 .coc-icon{width:34px;height:34px;border-radius:50%;background:var(--text);display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px;flex-shrink:0;}
 .coc-role{font-size:11px;color:var(--text-light);text-transform:uppercase;letter-spacing:.06em;}
 .coc-name{font-size:13px;font-weight:700;color:var(--text-dark);}
 .urgent-coc{background:rgba(224,85,85,.08);border:1px solid rgba(224,85,85,.2);}
 
 /* Roadmap */
-.tracker-embed-wrap{background:var(--card);border:1px solid var(--border);border-radius:14px;overflow:hidden;box-shadow:var(--shadow);height:calc(100vh - 170px);min-height:520px;}
+.tracker-embed-wrap{background:var(--card);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow);height:calc(100vh - 170px);min-height:520px;}
 /* Admin Tracker only — no boxed-card framing, so the iframe's own navy
    header sits flush against the Hub nav above with no seam/border line. */
 .admin-tracker-embed-wrap{background:none;border:none;border-radius:0;box-shadow:none;}
 .tracker-embed-frame{display:block;width:100%;height:100%;border:none;}
-.roadmap-section{background:var(--cream);border:1px solid var(--cream-dark);border-radius:14px;padding:20px;}
+.roadmap-section{background:var(--cream);border:1px solid var(--cream-dark);border-radius:var(--r);padding:20px;}
 /* My Roadmap panel (2026-09-11) — softer yellow than the shared .roadmap-section
    default above, scoped by id so the unrelated static "30–60–90 Day Roadmap"
    onboarding mockup (the OTHER .roadmap-section consumer in this file, no id)
@@ -383,10 +427,10 @@ body{ padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inse
    .roadmap-* classes above already existed for the static onboarding
    widget and are reused as-is for full visual parity. */
 .roadmap-subtitle{font-size:11px;color:var(--text-light);margin-bottom:14px;}
-.roadmap-phase.active-phase{background:rgba(45,107,182,.06);border-radius:10px;padding:10px;}
+.roadmap-phase.active-phase{background:rgba(45,107,182,.06);border-radius:var(--radius-sm);padding:10px;}
 
 /* ── REPORTS ── */
-.report-tabs{display:flex;gap:4px;background:var(--bg2);border-radius:10px;padding:4px;margin-bottom:20px;width:fit-content;}
+.report-tabs{display:flex;gap:4px;background:var(--bg2);border-radius:var(--radius-sm);padding:4px;margin-bottom:20px;width:fit-content;}
 .report-tab{padding:7px 18px;border-radius:7px;font-size:13px;font-weight:600;cursor:pointer;color:var(--text-mid);transition:all .15s;}
 .report-tab.active{background:var(--card);color:var(--text);box-shadow:0 1px 6px rgba(45,107,182,.1);}
 .report-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px;}
@@ -410,7 +454,7 @@ body{ padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inse
 .note-issue{color:var(--red);}
 
 .blocker-item{background:var(--card);border-radius:12px;border:1px solid var(--border);padding:16px;margin-bottom:10px;transition:box-shadow .2s;}
-.blocker-item:hover{box-shadow:var(--shadow-md);}
+.blocker-item:hover{box-shadow:var(--sh-md);}
 .blocker-header{display:flex;align-items:center;gap:10px;margin-bottom:8px;}
 .blocker-title{font-size:14px;font-weight:700;color:var(--text-dark);flex:1;}
 .blocker-desc{font-size:13px;color:var(--text-mid);margin-bottom:10px;}
@@ -426,7 +470,7 @@ body{ padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inse
 /* ── BRAND RIGHTS ── */
 .brand-section{margin-bottom:20px;}
 .brand-cat-title{font-family:'Poppins',sans-serif;font-size:15px;color:var(--text-dark);margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--border);}
-.brand-item{display:flex;align-items:flex-start;gap:10px;padding:10px 14px;border-radius:10px;margin-bottom:6px;}
+.brand-item{display:flex;align-items:flex-start;gap:10px;padding:10px 14px;border-radius:var(--radius-sm);margin-bottom:6px;}
 .brand-do{background:rgba(46,158,110,.07);border:1px solid rgba(46,158,110,.15);}
 .brand-dont{background:rgba(224,85,85,.07);border:1px solid rgba(224,85,85,.15);}
 .brand-icon{font-size:16px;flex-shrink:0;margin-top:1px;}
@@ -458,7 +502,7 @@ body{ padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inse
   .profile-grid{grid-template-columns:1fr;}
   .profile-grid > *{min-width:0;}
 }
-.appear-opt{display:flex;align-items:center;gap:14px;padding:12px;border-radius:10px;border:2px solid var(--border);cursor:pointer;margin-bottom:8px;transition:border-color .2s;}
+.appear-opt{display:flex;align-items:center;gap:14px;padding:12px;border-radius:var(--radius-sm);border:2px solid var(--border);cursor:pointer;margin-bottom:8px;transition:border-color .2s;}
 .appear-opt.selected{border-color:var(--text);}
 .appear-opt-preview{width:48px;height:32px;border-radius:6px;flex-shrink:0;}
 .appear-opt-name{font-size:13px;font-weight:600;color:var(--text-dark);}
@@ -563,7 +607,7 @@ body{ padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inse
 .as-label{font-size:11px;color:var(--text-light);text-transform:uppercase;letter-spacing:.07em;margin-top:4px;}
 
 /* User table */
-.user-table-wrap{background:var(--card);border-radius:14px;border:1px solid var(--border);overflow:hidden;}
+.user-table-wrap{background:var(--card);border-radius:var(--r);border:1px solid var(--border);overflow:hidden;}
 .table-header{padding:16px 22px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);}
 .table-title{font-family:'Poppins',sans-serif;font-size:16px;color:var(--text-dark);}
 table{width:100%;border-collapse:collapse;}
@@ -605,7 +649,7 @@ td .td-sub{font-size:11px;color:var(--text-light);margin-top:2px;}
 /* ── MODAL ── */
 .modal-overlay{display:none;position:fixed;inset:0;background:rgba(30,50,80,.35);z-index:200;align-items:center;justify-content:center;backdrop-filter:blur(3px);}
 .modal-overlay.open{display:flex;}
-.modal{background:var(--card);border-radius:18px;padding:0;width:600px;max-width:96vw;max-height:92vh;overflow-y:auto;box-shadow:0 20px 60px rgba(30,50,80,.2);}
+.modal{background:var(--card);border-radius:var(--r);padding:0;width:600px;max-width:96vw;max-height:92vh;overflow-y:auto;box-shadow:0 20px 60px rgba(30,50,80,.2);}
 .modal-lg{width:720px;}
 .modal-header{padding:24px 28px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:var(--card);z-index:10;}
 .modal-title{font-family:'Poppins',sans-serif;font-size:20px;color:var(--text-dark);}
@@ -614,10 +658,10 @@ td .td-sub{font-size:11px;color:var(--text-light);margin-top:2px;}
 .modal-body{padding:24px 28px;}
 .modal-footer{padding:16px 28px 24px;display:flex;gap:10px;justify-content:flex-end;border-top:1px solid var(--border);}
 .form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
-.form-select{width:100%;padding:11px 14px;border:1.5px solid var(--border);border-radius:10px;font-family:'Poppins',sans-serif;font-size:14px;color:var(--text-dark);background:#fafcff;appearance:none;cursor:pointer;}
+.form-select{width:100%;padding:11px 14px;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-family:'Poppins',sans-serif;font-size:14px;color:var(--text-dark);background:#fafcff;appearance:none;cursor:pointer;}
 .form-select:focus{outline:none;border-color:var(--text);}
 .filter-row .form-select,.filter-row .form-input{width:auto;min-width:0;}
-.form-textarea{width:100%;padding:11px 14px;border:1.5px solid var(--border);border-radius:10px;font-family:'Poppins',sans-serif;font-size:13px;color:var(--text-dark);background:#fafcff;resize:vertical;min-height:80px;}
+.form-textarea{width:100%;padding:11px 14px;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-family:'Poppins',sans-serif;font-size:13px;color:var(--text-dark);background:#fafcff;resize:vertical;min-height:80px;}
 .form-textarea:focus{outline:none;border-color:var(--text);}
 .form-hint{font-size:11px;color:var(--text-light);margin-top:4px;}
 .section-divider{font-size:11px;font-weight:700;color:var(--text-light);text-transform:uppercase;letter-spacing:.1em;margin:20px 0 12px;padding-top:16px;border-top:1px solid var(--border);}
@@ -656,7 +700,7 @@ td .td-sub{font-size:11px;color:var(--text-light);margin-top:2px;}
 .step-dot.current{background:var(--accent);}
 
 /* Toasts */
-.toast{position:fixed;bottom:28px;right:28px;background:var(--text-dark);color:#fff;padding:12px 20px;border-radius:10px;font-size:13px;font-weight:600;z-index:999;transform:translateY(80px);opacity:0;transition:all .3s;box-shadow:0 8px 24px rgba(30,50,80,.25);}
+.toast{position:fixed;bottom:28px;right:28px;background:var(--text-dark);color:#fff;padding:12px 20px;border-radius:var(--radius-sm);font-size:13px;font-weight:600;z-index:999;transform:translateY(80px);opacity:0;transition:all .3s;box-shadow:0 8px 24px rgba(30,50,80,.25);}
 .toast.show{transform:translateY(0);opacity:1;}
 
 /* Back to top */
@@ -670,7 +714,7 @@ td .td-sub{font-size:11px;color:var(--text-light);margin-top:2px;}
 
 /* ── ORG CHART ── */
 .org-node{position:relative;background:var(--card);border:1.5px solid var(--border);border-radius:12px;padding:12px 14px;text-align:center;min-width:130px;max-width:160px;box-shadow:var(--shadow);transition:box-shadow .2s,transform .2s;}
-.org-node:hover{box-shadow:var(--shadow-md);transform:translateY(-2px);}
+.org-node:hover{box-shadow:var(--sh-md);transform:translateY(-2px);}
 .org-ceo{border-color:var(--text);border-width:2px;background:linear-gradient(135deg,rgba(45,107,182,.06),rgba(135,171,213,.08));}
 .org-director{border-color:var(--accent);}
 .org-manager{border-color:rgba(45,107,182,.3);}
@@ -685,7 +729,7 @@ td .td-sub{font-size:11px;color:var(--text-light);margin-top:2px;}
 
 /* ── CREDENTIAL FULL CARDS ── */
 .cred-full-card{background:var(--card);border:1px solid var(--border);border-radius:12px;margin-bottom:12px;overflow:hidden;transition:box-shadow .2s;}
-.cred-full-card:hover{box-shadow:var(--shadow-md);}
+.cred-full-card:hover{box-shadow:var(--sh-md);}
 .cred-card-top{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:var(--bg);border-bottom:1px solid var(--border);}
 .cred-card-fields{padding:14px 16px;}
 .cred-card-icon{width:36px;height:36px;border-radius:8px;background:linear-gradient(135deg,var(--text),var(--accent));display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:700;flex-shrink:0;}
@@ -721,7 +765,7 @@ td .td-sub{font-size:11px;color:var(--text-light);margin-top:2px;}
 .chip-active{background:rgba(46,158,110,.12);color:var(--green);}
 .chip-paused{background:rgba(217,119,6,.12);color:#d97706;}
 .chip-completed{background:rgba(45,107,182,.12);color:var(--text);}
-.priority-badge{padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700;text-transform:uppercase;}
+.priority-badge{padding:2px 8px;border-radius:var(--radius-sm);font-size:10px;font-weight:700;text-transform:uppercase;}
 .pb-urgent{background:#fef2f2;color:#e05555;}
 .pb-high{background:#fff7ed;color:#d97706;}
 .pb-medium{background:#eff6ff;color:#2E5DA6;}
@@ -736,7 +780,7 @@ td .td-sub{font-size:11px;color:var(--text-light);margin-top:2px;}
 .timeline-line{width:2px;background:var(--border);flex:1;min-height:16px;margin:4px auto;}
 .user-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;background:var(--bg);border-radius:20px;font-size:11px;font-weight:600;color:var(--text);margin:3px;}
 .user-chip .uc-avatar{width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:800;color:#fff;}
-.hours-badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700;background:rgba(45,107,182,.08);color:var(--text);}
+.hours-badge{display:inline-block;padding:2px 8px;border-radius:var(--radius-sm);font-size:10px;font-weight:700;background:rgba(45,107,182,.08);color:var(--text);}
 .milestone-item{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--border);}
 .milestone-item:last-child{border-bottom:none;}
 .progress-log-item{padding:10px 14px;background:var(--bg);border-radius:8px;margin-bottom:8px;font-size:12px;}
@@ -767,7 +811,7 @@ td .td-sub{font-size:11px;color:var(--text-light);margin-top:2px;}
    text label marking it as a separate action). */
 .workload-person-row:hover{background:var(--bg2,#f4f6f9);}
 .tour-overlay{position:fixed;inset:0;z-index:9600;pointer-events:none;}
-.tour-spotlight{position:fixed;border-radius:10px;box-shadow:0 0 0 4000px rgba(15,23,42,.55);pointer-events:none;transition:top .2s,left .2s,width .2s,height .2s;}
+.tour-spotlight{position:fixed;border-radius:var(--radius-sm);box-shadow:0 0 0 4000px rgba(15,23,42,.55);pointer-events:none;transition:top .2s,left .2s,width .2s,height .2s;}
 .tour-popover{position:fixed;background:#fff;border-radius:14px;padding:16px 18px;width:320px;max-height:70vh;overflow-y:auto;box-shadow:0 14px 34px rgba(0,0,0,.28);pointer-events:none;transition:top .2s,left .2s;}
 .tour-popover button{pointer-events:auto;}
 .tour-popover-text{font-size:13px;line-height:1.5;color:var(--text-dark);margin-bottom:10px;}
@@ -1087,19 +1131,19 @@ td .td-sub{font-size:11px;color:var(--text-light);margin-top:2px;}
             </div>
             <div style="font-size:13px;color:var(--text-mid);margin-bottom:14px;font-style:italic;">Based on this month's performance, here are suggested focus areas for April:</div>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-              <div style="background:var(--card);border-radius:10px;padding:14px;border:1px solid var(--border);">
+              <div style="background:var(--card);border-radius:var(--radius-sm);padding:14px;border:1px solid var(--border);">
                 <div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:4px;">🎯 Clear all open revision requests</div>
                 <div style="font-size:12px;color:var(--text-mid);">4 revisions remain from March — schedule them in week 1 of April before new work begins.</div>
               </div>
-              <div style="background:var(--card);border-radius:10px;padding:14px;border:1px solid var(--border);">
+              <div style="background:var(--card);border-radius:var(--radius-sm);padding:14px;border:1px solid var(--border);">
                 <div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:4px;">📋 Improve client follow-up process</div>
                 <div style="font-size:12px;color:var(--text-mid);">Establish a 48h follow-up rule when clients are blocking progress. Log all follow-ups in EOD.</div>
               </div>
-              <div style="background:var(--card);border-radius:10px;padding:14px;border:1px solid var(--border);">
+              <div style="background:var(--card);border-radius:var(--radius-sm);padding:14px;border:1px solid var(--border);">
                 <div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:4px;">📚 Complete remaining Skool modules</div>
                 <div style="font-size:12px;color:var(--text-mid);">2 of 5 training modules completed. Target all 5 by April 15 during downtime blocks.</div>
               </div>
-              <div style="background:var(--card);border-radius:10px;padding:14px;border:1px solid var(--border);">
+              <div style="background:var(--card);border-radius:var(--radius-sm);padding:14px;border:1px solid var(--border);">
                 <div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:4px;">✍️ Document scope changes immediately</div>
                 <div style="font-size:12px;color:var(--text-mid);">Any client-requested additions must be flagged and approved before work begins — zero exceptions.</div>
               </div>
@@ -1164,7 +1208,7 @@ td .td-sub{font-size:11px;color:var(--text-light);margin-top:2px;}
         <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;">
           <!-- Column 1: Authorized -->
           <div>
-            <div style="display:flex;align-items:center;gap:8px;padding:10px 14px;background:#e8f8f0;border:1px solid rgba(46,158,110,.25);border-radius:10px;margin-bottom:12px;">
+            <div style="display:flex;align-items:center;gap:8px;padding:10px 14px;background:#e8f8f0;border:1px solid rgba(46,158,110,.25);border-radius:var(--radius-sm);margin-bottom:12px;">
               <span style="font-size:18px;">✅</span>
               <div>
                 <div style="font-size:12px;font-weight:700;color:var(--green);text-transform:uppercase;letter-spacing:.07em;">Authorized</div>
@@ -1194,7 +1238,7 @@ td .td-sub{font-size:11px;color:var(--text-light);margin-top:2px;}
           </div>
           <!-- Column 2: Needs Approval -->
           <div>
-            <div style="display:flex;align-items:center;gap:8px;padding:10px 14px;background:#fff8e8;border:1px solid rgba(217,119,6,.25);border-radius:10px;margin-bottom:12px;">
+            <div style="display:flex;align-items:center;gap:8px;padding:10px 14px;background:#fff8e8;border:1px solid rgba(217,119,6,.25);border-radius:var(--radius-sm);margin-bottom:12px;">
               <span style="font-size:18px;">⚠️</span>
               <div>
                 <div style="font-size:12px;font-weight:700;color:var(--orange);text-transform:uppercase;letter-spacing:.07em;">Needs Approval</div>
@@ -1224,7 +1268,7 @@ td .td-sub{font-size:11px;color:var(--text-light);margin-top:2px;}
           </div>
           <!-- Column 3: Not Permitted -->
           <div>
-            <div style="display:flex;align-items:center;gap:8px;padding:10px 14px;background:#fde8e8;border:1px solid rgba(224,85,85,.25);border-radius:10px;margin-bottom:12px;">
+            <div style="display:flex;align-items:center;gap:8px;padding:10px 14px;background:#fde8e8;border:1px solid rgba(224,85,85,.25);border-radius:var(--radius-sm);margin-bottom:12px;">
               <span style="font-size:18px;">🚫</span>
               <div>
                 <div style="font-size:12px;font-weight:700;color:var(--red);text-transform:uppercase;letter-spacing:.07em;">Not Permitted</div>
@@ -1530,7 +1574,7 @@ td .td-sub{font-size:11px;color:var(--text-light);margin-top:2px;}
       </div>
       <!-- iPhone has no beforeinstallprompt — a one-time, discreet tip
            instead (see _pwaMaybeShowIosTip()), dismissed for good once seen. -->
-      <div class="pwa-ios-tip" id="pwaIosTipAdmin" style="position:absolute;top:100%;right:0;max-width:240px;box-shadow:var(--shadow-md);z-index:50;">
+      <div class="pwa-ios-tip" id="pwaIosTipAdmin" style="position:absolute;top:100%;right:0;max-width:240px;box-shadow:var(--sh-md);z-index:50;">
         📲 On iPhone: tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>.
         <span style="display:block;margin-top:4px;cursor:pointer;color:var(--text-mid);text-decoration:underline;" onclick="_pwaDismissIosTip('admin')">Got it</span>
       </div>
@@ -2479,7 +2523,7 @@ td .td-sub{font-size:11px;color:var(--text-light);margin-top:2px;}
           <div style="font-size:12px;color:var(--text-mid);margin-bottom:16px;">Enter hours worked for each team member. Pay is calculated based on their set hourly rate.</div>
           <div id="payrollRows" style="display:flex;flex-direction:column;gap:10px;"></div>
           <!-- OT breakdown — only shown when someone has overtime hours -->
-          <div id="ot-breakdown" style="display:none;margin-top:14px;padding:12px 16px;background:rgba(250,194,49,.06);border:1px solid rgba(250,194,49,.3);border-radius:10px;">
+          <div id="ot-breakdown" style="display:none;margin-top:14px;padding:12px 16px;background:rgba(250,194,49,.06);border:1px solid rgba(250,194,49,.3);border-radius:var(--radius-sm);">
             <div style="font-size:11px;font-weight:700;color:var(--gold,#d97706);text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px;">⏱ Extra Hours Breakdown</div>
             <div id="ot-breakdown-rows" style="display:flex;flex-direction:column;gap:6px;"></div>
           </div>
@@ -2503,7 +2547,7 @@ td .td-sub{font-size:11px;color:var(--text-light);margin-top:2px;}
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px;">
         <div>
           <div style="font-size:20px;font-weight:800;color:var(--text-dark);">💰 Commissions
-            <span style="font-size:9px;font-weight:700;padding:2px 8px;border-radius:10px;background:rgba(217,119,6,.12);color:#d97706;margin-left:6px;vertical-align:middle;">SUPER ADMIN ONLY</span>
+            <span style="font-size:9px;font-weight:700;padding:2px 8px;border-radius:var(--radius-sm);background:rgba(217,119,6,.12);color:#d97706;margin-left:6px;vertical-align:middle;">SUPER ADMIN ONLY</span>
           </div>
           <div style="font-size:12px;color:var(--text-light);margin-top:2px;">Net-based tiered commission — 5% under $20,000 month net, 10% at/above, applied to the whole month</div>
         </div>
@@ -2967,7 +3011,7 @@ td .td-sub{font-size:11px;color:var(--text-light);margin-top:2px;}
             <button class="btn btn-primary btn-sm" onclick="saveCoC()">Save &amp; Apply Live</button>
             <span id="coc-saved-badge" style="font-size:11px;color:var(--green);display:none;">✓ Saved &amp; applied</span>
           </div>
-          <div style="margin-top:16px;padding:14px;background:var(--bg);border-radius:10px;border:1px solid var(--border);">
+          <div style="margin-top:16px;padding:14px;background:var(--bg);border-radius:var(--radius-sm);border:1px solid var(--border);">
             <div style="font-size:11px;font-weight:700;color:var(--text-light);text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px;">Live Preview — as users see it</div>
             <div id="coc-live-preview"></div>
           </div>
@@ -3775,7 +3819,7 @@ td .td-sub{font-size:11px;color:var(--text-light);margin-top:2px;}
 <!-- Email Preview Modal -->
 <div id="emailPreviewModal" class="modal-overlay" style="z-index:9999;">
   <div class="modal" style="max-width:580px;">
-    <div class="modal-header" style="background:linear-gradient(135deg,#1A3A6E,#2E5DA6);border-radius:14px 14px 0 0;">
+    <div class="modal-header" style="background:linear-gradient(135deg,#1A3A6E,#2E5DA6);border-radius:var(--r) var(--r) 0 0;">
       <div>
         <div class="modal-title" style="color:#fff;">✉️ Send Invitation Email</div>
         <div class="modal-sub" id="emailPreviewSubtitle" style="color:rgba(255,255,255,.75);">Review and send the welcome email</div>
@@ -4015,7 +4059,7 @@ td .td-sub{font-size:11px;color:var(--text-light);margin-top:2px;}
       <!-- TAB: Account -->
       <div id="eu-account" class="eu-panel">
         <!-- Tenure Banner -->
-        <div id="eu-tenure-banner" style="display:none;background:linear-gradient(135deg,rgba(45,107,182,.08),rgba(45,107,182,.03));border:1px solid rgba(45,107,182,.18);border-radius:10px;padding:12px 16px;margin-bottom:16px;display:flex;align-items:center;gap:12px;">
+        <div id="eu-tenure-banner" style="display:none;background:linear-gradient(135deg,rgba(45,107,182,.08),rgba(45,107,182,.03));border:1px solid rgba(45,107,182,.18);border-radius:var(--radius-sm);padding:12px 16px;margin-bottom:16px;display:flex;align-items:center;gap:12px;">
           <div style="font-size:28px;">📅</div>
           <div><div style="font-size:12px;color:var(--text-light);font-weight:700;text-transform:uppercase;letter-spacing:.07em;">Time with WebLight</div><div style="font-size:15px;font-weight:800;color:var(--text-dark);" id="eu-tenure-text">—</div></div>
           <div style="margin-left:auto;text-align:right;"><div style="font-size:11px;color:var(--text-light);">First login</div><div style="font-size:12px;font-weight:700;color:var(--text);" id="eu-tenure-since">—</div></div>
@@ -4054,7 +4098,7 @@ td .td-sub{font-size:11px;color:var(--text-light);margin-top:2px;}
           </div>
         </div>
         <div class="form-group"><label class="form-label">Responsibilities</label><textarea class="form-textarea" id="editResp" rows="3" placeholder="Core responsibilities for this user…"></textarea></div>
-        <div style="background:rgba(45,107,182,.05);border:1px solid rgba(45,107,182,.15);border-radius:10px;padding:14px;margin-top:8px;">
+        <div style="background:rgba(45,107,182,.05);border:1px solid rgba(45,107,182,.15);border-radius:var(--radius-sm);padding:14px;margin-top:8px;">
           <div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:12px;">🔑 Admin Password Reset</div>
           <div style="font-size:12px;color:var(--text-mid);margin-bottom:12px;line-height:1.5;">Leave both fields blank to keep the current password. Setting a new password here will flag the user to change it on next login.</div>
           <div class="form-row">
@@ -5210,7 +5254,7 @@ function renderCOCPreview(){
     if(!role&&!name)return;
     const isUrgent=role.toLowerCase().includes('urgent');
     const initials=name.split(' ').map(w=>w[0]||'').join('').substring(0,2).toUpperCase()||'?';
-    html+=`<div style="display:flex;align-items:center;gap:12px;padding:10px;border-radius:10px;background:var(--card);margin-bottom:7px;border:1px solid ${isUrgent?'rgba(224,85,85,.2)':'var(--border)'};${isUrgent?'background:rgba(224,85,85,.05);':''}">
+    html+=`<div style="display:flex;align-items:center;gap:12px;padding:10px;border-radius:var(--radius-sm);background:var(--card);margin-bottom:7px;border:1px solid ${isUrgent?'rgba(224,85,85,.2)':'var(--border)'};${isUrgent?'background:rgba(224,85,85,.05);':''}">
       <div style="width:34px;height:34px;border-radius:50%;background:${isUrgent?'var(--red)':'var(--text)'};display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:700;flex-shrink:0;">${isUrgent?'⚡':initials}</div>
       <div><div style="font-size:11px;color:var(--text-light);text-transform:uppercase;letter-spacing:.06em;">${role}</div><div style="font-size:13px;font-weight:700;color:var(--text-dark);">${name}</div></div>
     </div>`;
@@ -6373,7 +6417,7 @@ function _cdRenderGrid(list){
     return `<div class="card" style="padding:16px 18px;cursor:pointer;border-left:4px solid ${inactive ? 'var(--cool-grey)' : 'var(--text-dark)'};${inactive ? 'opacity:.6;' : ''}" onclick="openAdminTrackerToClient('${c.id}')" title="Open ${escHtmlAdmin(c.name || '')} in the Tracker">
       <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:6px;">
         <div style="font-size:14px;font-weight:700;color:var(--text-dark);">${escHtmlAdmin(c.name || '(unnamed)')}</div>
-        ${inactive ? '<span style="font-size:9px;font-weight:700;color:var(--red);background:rgba(224,85,85,.1);border-radius:10px;padding:2px 8px;text-transform:uppercase;letter-spacing:.05em;white-space:nowrap;">Inactive</span>' : ''}
+        ${inactive ? '<span style="font-size:9px;font-weight:700;color:var(--red);background:rgba(224,85,85,.1);border-radius:var(--radius-sm);padding:2px 8px;text-transform:uppercase;letter-spacing:.05em;white-space:nowrap;">Inactive</span>' : ''}
       </div>
       ${owner ? `<div style="font-size:12px;color:var(--text-mid);margin-bottom:3px;">👤 ${escHtmlAdmin(owner)}</div>` : ''}
       ${emails ? `<div style="font-size:12px;color:var(--text-mid);margin-bottom:3px;overflow-wrap:anywhere;">✉ ${escHtmlAdmin(emails)}</div>` : ''}
@@ -6510,26 +6554,34 @@ function _personWorkSummary(person, allTasks, allServices){
   const pctDone = totalAssigned ? Math.round((tasksDone+servicesDone)/totalAssigned*100) : null;
   return { tasksForPerson, tasksAssigned, tasksDone, servicesAssigned, servicesDone, totalAssigned, pctDone };
 }
-// Shared pct->color scale (green/orange/red), used by both Team Assessment
-// and the "By Person" roster's summary figure.
-function _pctDoneColor(pct){ return pct==null?'var(--text-light)':pct>=80?'var(--green)':pct>=40?'var(--orange)':'var(--red)'; }
+// Shared pct->color scale (green/amber/red — canonical names, design-token
+// pack), used by both Team Assessment and the "By Person" roster's
+// summary figure.
+function _pctDoneColor(pct){ return pct==null?'var(--text-light)':pct>=80?'var(--green)':pct>=40?'var(--amber)':'var(--red)'; }
 
 // Status Dropdown feature — own copy (zero-shared-code rule) of the same
 // Not Started/In Progress/Stuck/Done field client.html/user.html write to
 // each service. NOTE: "workStatus", not "status" — svc.status is a
 // separate, pre-existing field (cancelled/archived lifecycle state, see
 // _chIsInactiveService above) on the same shared client record.
-// color/bg use the app's existing semantic CSS vars (--red/--green/--accent)
-// so a status color can never drift from client.html/user.html's own copies
-// or the rest of the app — same values, independently defined per the
-// zero-shared-code rule. Every status renders with both its color AND its
-// text label (never color alone), so this stays readable for color-blind
-// users.
+// color/bg now resolve through the ONE canonical status→color mapping
+// (Phase 1 item #1, design-token pack): Not started=sky/blue · In
+// progress=gold/cream · Stuck→Blocked bucket=amber · Done=green. 'stuck'
+// moved from --red to --amber here specifically — under the old ad-hoc
+// colors it was indistinguishable from an overdue item; the new mapping
+// treats "blocked/stuck" and "overdue" as two different signals on
+// purpose. Kept in sync with user.html's identical copy AND client.html's
+// (hand-duplicated per rule #3 — this file shares no CSS with either),
+// since all three render the SAME service's status and must never show
+// three different colors for it; client.html's own card redesign is a
+// separate item (#3), but this color sync isn't optional the way that
+// redesign is. Text label always renders alongside the color (never
+// color alone), so this stays readable for color-blind users.
 const SERVICE_STATUSES = [
-  { value:'not_started', label:'Not Started', color:'var(--text-light)', bg:'var(--cool-grey)' },
-  { value:'in_progress', label:'In Progress',  color:'var(--accent)',    bg:'var(--bg2)' },
-  { value:'stuck',       label:'Stuck',        color:'var(--red)',       bg:'rgba(224,85,85,.12)' },
-  { value:'done',        label:'Done',         color:'var(--green)',    bg:'rgba(34,160,107,.12)' },
+  { value:'not_started', label:'Not Started', color:'var(--blue)',    bg:'var(--sky)' },
+  { value:'in_progress', label:'In Progress',  color:'var(--gold-d)', bg:'var(--cream)' },
+  { value:'stuck',       label:'Stuck',        color:'var(--amber)',  bg:'var(--amber-t)' },
+  { value:'done',        label:'Done',         color:'var(--green)',  bg:'var(--green-t)' },
 ];
 function _svcStatusMeta(value){ return SERVICE_STATUSES.find(s=>s.value===value)||SERVICE_STATUSES[0]; }
 function _svcStatus(svc){ return svc?.workStatus || 'not_started'; }
@@ -7304,17 +7356,17 @@ window.switchAdminTab = function(el, tab){
 .feed-user{font-size:13px;font-weight:700;color:var(--text-dark);}
 .feed-desc{font-size:12px;color:var(--text-mid);margin-top:2px;}
 .feed-time{font-size:11px;color:var(--text-light);margin-top:3px;}
-.feed-badge{font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px;margin-left:6px;}
-.summary-card{background:var(--card);border:1px solid var(--border);border-radius:14px;margin-bottom:14px;overflow:hidden;}
+.feed-badge{font-size:10px;font-weight:700;padding:2px 8px;border-radius:var(--radius-sm);margin-left:6px;}
+.summary-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);margin-bottom:14px;overflow:hidden;}
 .summary-card-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:var(--bg);}
 .summary-card-body{padding:20px;}
-.sum-metric{background:var(--bg);border-radius:10px;padding:12px 16px;text-align:center;}
+.sum-metric{background:var(--bg);border-radius:var(--radius-sm);padding:12px 16px;text-align:center;}
 .sum-metric-val{font-family:'Poppins',sans-serif;font-size:22px;color:var(--text-dark);}
 .sum-metric-label{font-size:10px;font-weight:700;color:var(--text-light);text-transform:uppercase;letter-spacing:.07em;margin-top:3px;}
 /* ── Admin Messaging ── */
 .msg-layout{display:grid;grid-template-columns:260px 1fr;gap:20px;height:580px;}
 .msg-inbox-list{display:flex;flex-direction:column;gap:6px;overflow-y:auto;height:100%;}
-.msg-inbox-item{display:flex;align-items:center;gap:12px;padding:11px 13px;background:var(--bg);border:1px solid var(--border);border-radius:10px;cursor:pointer;transition:background .15s;}
+.msg-inbox-item{display:flex;align-items:center;gap:12px;padding:11px 13px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);cursor:pointer;transition:background .15s;}
 .msg-inbox-item:hover{background:var(--bg2);}
 .msg-inbox-item.msg-active{border-color:var(--text);background:var(--bg2);}
 .msg-inbox-avatar{width:36px;height:36px;border-radius:50%;background:var(--text);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;}
@@ -7330,7 +7382,7 @@ window.switchAdminTab = function(el, tab){
 .msg-meta{font-size:10px;opacity:.55;margin-top:5px;}
 .msg-sender-name{font-size:10px;font-weight:700;color:var(--text-light);margin-bottom:4px;}
 .msg-compose{display:flex;flex-direction:column;gap:8px;flex-shrink:0;}
-.msg-compose textarea{width:100%;box-sizing:border-box;resize:none;height:80px;padding:12px 14px;border:1px solid var(--border);border-radius:10px;font-size:13px;font-family:inherit;background:var(--bg);color:var(--text-dark);outline:none;transition:border-color .15s;}
+.msg-compose textarea{width:100%;box-sizing:border-box;resize:none;height:80px;padding:12px 14px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:13px;font-family:inherit;background:var(--bg);color:var(--text-dark);outline:none;transition:border-color .15s;}
 .msg-compose textarea:focus{border-color:var(--text);}
 .msg-compose-actions{display:flex;justify-content:flex-end;}
 .msg-empty{text-align:center;padding:48px 20px;color:var(--text-light);font-size:13px;}
@@ -7341,12 +7393,12 @@ window.switchAdminTab = function(el, tab){
 .rm-page-title{font-family:'Poppins',sans-serif;font-size:22px;color:var(--text-dark);display:flex;align-items:center;gap:10px;}
 .rm-lock-icon{font-size:16px;opacity:.55;}
 .rm-page-sub{font-size:12px;color:var(--text-light);margin-top:4px;}
-.rm-transcript-panel{background:var(--card);border-radius:14px;border:1px solid var(--border);padding:24px;margin-bottom:24px;}
+.rm-transcript-panel{background:var(--card);border-radius:var(--r);border:1px solid var(--border);padding:24px;margin-bottom:24px;}
 .rm-transcript-title{font-family:'Poppins',sans-serif;font-size:15px;color:var(--text-dark);margin-bottom:16px;display:flex;align-items:center;gap:8px;}
 .rm-transcript-inputs{display:grid;grid-template-columns:1fr 180px;gap:12px;margin-bottom:12px;}
-.rm-transcript-textarea{width:100%;min-height:140px;resize:vertical;padding:12px 14px;border:1px solid var(--border);border-radius:10px;font-size:13px;font-family:inherit;background:var(--bg);color:var(--text-dark);outline:none;transition:border-color .15s;margin-bottom:12px;box-sizing:border-box;}
+.rm-transcript-textarea{width:100%;min-height:140px;resize:vertical;padding:12px 14px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:13px;font-family:inherit;background:var(--bg);color:var(--text-dark);outline:none;transition:border-color .15s;margin-bottom:12px;box-sizing:border-box;}
 .rm-transcript-textarea:focus{border-color:var(--text);}
-.rm-status-bar{border-radius:10px;padding:12px 16px;font-size:13px;margin-bottom:4px;display:none;}
+.rm-status-bar{border-radius:var(--radius-sm);padding:12px 16px;font-size:13px;margin-bottom:4px;display:none;}
 .rm-status-bar.success{background:#e8f8f0;border:1px solid rgba(46,158,110,.25);color:var(--green);}
 .rm-status-bar.error{background:#fde8e8;border:1px solid rgba(224,85,85,.25);color:var(--red);}
 .rm-filter-bar{display:flex;gap:8px;margin-bottom:20px;align-items:center;}
@@ -7355,7 +7407,7 @@ window.switchAdminTab = function(el, tab){
 .rm-filter-btn:hover{border-color:var(--text);color:var(--text);}
 .rm-filter-btn.rm-active{background:var(--text);color:#fff;border-color:var(--text);}
 .rm-cols{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:28px;}
-.rm-col{background:var(--card);border-radius:14px;border:1px solid var(--border);overflow:hidden;display:flex;flex-direction:column;transition:box-shadow .15s;}
+.rm-col{background:var(--card);border-radius:var(--r);border:1px solid var(--border);overflow:hidden;display:flex;flex-direction:column;transition:box-shadow .15s;}
 .rm-col.drag-over{box-shadow:0 0 0 2px #2E5DA6;background:rgba(45,107,182,.04);}
 .rm-col-7{border-top:3px solid #c2185b;}
 .rm-col-30{border-top:3px solid #e05555;}
@@ -7366,18 +7418,18 @@ window.switchAdminTab = function(el, tab){
 .rm-col-title{font-family:'Poppins',sans-serif;font-size:14px;color:var(--text-dark);}
 .rm-col-count{font-size:11px;background:var(--bg);border-radius:20px;padding:2px 9px;color:var(--text-light);font-weight:700;}
 .rm-col-body{padding:12px;display:flex;flex-direction:column;gap:8px;min-height:80px;flex:1;}
-.rm-card{background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:12px 14px;cursor:grab;transition:all .15s;position:relative;}
+.rm-card{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px 14px;cursor:grab;transition:all .15s;position:relative;}
 .rm-card:hover{border-color:var(--text-light);background:var(--bg2);transform:translateY(-1px);box-shadow:var(--shadow);}
 .rm-card.dragging{opacity:.4;cursor:grabbing;}
 .rm-card-text{font-size:13px;color:var(--text-dark);line-height:1.5;margin-bottom:8px;}
 .rm-card-footer{display:flex;align-items:center;gap:5px;flex-wrap:wrap;}
 .rm-date{font-size:10px;color:var(--text-light);}
-.rm-due{font-size:10px;font-weight:700;padding:2px 7px;border-radius:10px;flex-shrink:0;}
+.rm-due{font-size:10px;font-weight:700;padding:2px 7px;border-radius:var(--radius-sm);flex-shrink:0;}
 .rm-due.normal{background:rgba(0,0,0,.06);color:var(--text-mid);}
 .rm-due.soon{background:rgba(217,119,6,.15);color:#d97706;}
 .rm-due.today{background:rgba(224,85,85,.15);color:#e05555;}
 .rm-due.overdue{background:#e05555;color:#fff;}
-.rm-cat{font-size:10px;padding:2px 7px;border-radius:10px;background:rgba(45,107,182,.1);color:var(--text);font-weight:600;flex-shrink:0;}
+.rm-cat{font-size:10px;padding:2px 7px;border-radius:var(--radius-sm);background:rgba(45,107,182,.1);color:var(--text);font-weight:600;flex-shrink:0;}
 .rm-badge{font-size:10px;font-weight:700;padding:2px 9px;border-radius:12px;flex-shrink:0;background:rgba(220,120,0,.1);color:#b45309;}
 .rm-badge.sarah{background:rgba(37,99,168,.12);color:var(--text);}
 .rm-badge.david{background:rgba(46,158,110,.12);color:var(--green);}
@@ -7427,14 +7479,14 @@ window.switchAdminTab = function(el, tab){
 .ta-status-select{padding:4px 10px;border-radius:20px;font-size:11px;font-weight:700;border:1px solid var(--border);background:var(--card);cursor:pointer;}
 .ta-client-text{font-size:11px;color:var(--text-light);}
 .rm-empty{font-size:12px;color:var(--text-light);text-align:center;padding:20px 12px;font-style:italic;}
-.rm-archive-header{display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none;margin-bottom:8px;padding:10px 14px;background:var(--card);border:1px solid var(--border);border-radius:10px;}
+.rm-archive-header{display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none;margin-bottom:8px;padding:10px 14px;background:var(--card);border:1px solid var(--border);border-radius:var(--radius-sm);}
 .rm-archive-header:hover{background:var(--bg2);}
 .rm-archive-chevron{font-size:11px;color:var(--text-light);transition:transform .2s;}
 .rm-archive-chevron.open{transform:rotate(90deg);}
 .rm-archive-label{font-size:13px;font-weight:600;color:var(--text-mid);}
 .rm-archive-count{font-size:11px;background:var(--bg);border-radius:20px;padding:2px 9px;color:var(--text-light);font-weight:700;}
 .rm-archive-body{display:none;margin-top:8px;display:flex;flex-direction:column;gap:6px;}
-.rm-archive-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:10px 14px;display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap;}
+.rm-archive-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 14px;display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap;}
 .rm-archive-text{font-size:12px;color:var(--text-mid);text-decoration:line-through;flex:1;line-height:1.4;min-width:160px;}
 .rm-archive-meta{display:flex;align-items:center;gap:6px;flex-shrink:0;flex-wrap:wrap;}
 .rm-restore-btn{font-size:11px;padding:3px 10px;border-radius:8px;border:1px solid var(--green);color:var(--green);background:none;cursor:pointer;font-family:inherit;transition:all .15s;}
@@ -8138,7 +8190,7 @@ function _showStatusPromptModal(uid){
   const ov=document.createElement('div'); ov.id='statusPromptOverlay';
   ov.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;';
   const card=document.createElement('div');
-  card.style.cssText='background:#fff;max-width:440px;width:100%;border-radius:14px;padding:26px 24px;box-shadow:0 18px 50px rgba(0,0,0,.3);';
+  card.style.cssText='background:#fff;max-width:440px;width:100%;border-radius:var(--r);padding:26px 24px;box-shadow:0 18px 50px rgba(0,0,0,.3);';
   card.innerHTML='<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;"><span style="font-size:24px;line-height:1;flex:none;">📋</span><span style="font-size:18px;font-weight:700;color:#1f2937;">Please update your service statuses</span></div>'
     +'<div style="font-size:14px;color:#475569;line-height:1.55;margin-bottom:20px;">Hi '+esc(first)+' — please take a moment to review your assigned services and set each one to its correct status (Not started, In progress, Done, or Stuck). Keeping these current helps the whole team see where things really stand. Thank you!</div>'
     +'<div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;">'
@@ -8509,7 +8561,7 @@ function _ovServiceClientInfo(){
   return map;
 }
 function _ovTaskRow(t, personName){
-  return { type:'task', id:t.id, title:t.subject||'(untitled)', client:t.clientName||'—', assignee:personName||'—', due:t.dueDate||'—', statusLabel:t.status||'Not started', statusColor:_taStatusColor(t.status) };
+  return { type:'task', id:t.id, title:t.subject||'(untitled)', client:t.clientName||'—', assignee:personName||'—', due:t.dueDate||'—', statusLabel:t.status||'Not started', statusColor:_taStatusColor(t) };
 }
 function _ovServiceRow(s, personName, clientInfo){
   const meta=_svcStatusMeta(_svcStatus(s));
@@ -8595,12 +8647,20 @@ function openOvDrillItem(type, id, clientId){
 // pass found this bar was otherwise silently excluding every Done item —
 // done, color matches --green (#22A06B), consistent with every other
 // "Done" treatment in this app (e.g. SERVICE_STATUSES in user.html).
+// 'overdue'/'done' now point at the canonical --red/--green tokens
+// (design-token pack, Phase 1 item #1) instead of their own slightly-off
+// literal hex (#d03b3b wasn't actually --red's #e05555) — same color
+// concept, now guaranteed to match every other overdue/done signal on
+// this page. The middle three are a date-proximity GRADIENT, a distinct
+// concept from the 6-bucket status mapping (there's no "due this week"
+// status), so they're deliberately left as their own literal gradient —
+// not part of this pass's scope.
 const OV_URGENCY_BUCKETS=[
-  {key:'overdue', label:'Overdue', color:'#d03b3b'},
+  {key:'overdue', label:'Overdue', color:'var(--red)'},
   {key:'dueThisWeek', label:'Due this week', color:'#ec835a'},
   {key:'dueThisMonth', label:'Due this month', color:'#fab219'},
   {key:'upcoming', label:'Upcoming', color:'#0ca30c'},
-  {key:'done', label:'Done', color:'#22A06B'},
+  {key:'done', label:'Done', color:'var(--green)'},
 ];
 
 // Renders ONE urgency breakdown into its own group's elements — group is
@@ -10013,7 +10073,7 @@ function _shouldShowBackupReminder(){
   return true;
 }
 function _backupReminderBannerHtml(){
-  return `<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#FFF7E6;border:1px solid #F5B000;border-radius:10px;padding:12px 16px;margin-bottom:16px;">
+  return `<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#FFF7E6;border:1px solid #F5B000;border-radius:var(--radius-sm);padding:12px 16px;margin-bottom:16px;">
     <div style="font-size:13px;color:var(--text-dark);">
       <strong>🗄 Weekly backup reminder</strong> — please download this week's data backup for off-site safekeeping.
     </div>
@@ -12569,8 +12629,21 @@ function _taFilteredTasks(){
   return activeStatusTab==='done' ? _taSortDoneTasks(byStatus) : _taSortByField(byStatus, _taSortField, _taSortDir);
 }
 
-function _taStatusColor(status){
-  return status==='Done' ? 'var(--green,#2e9e6e)' : status==='Blocked' ? 'var(--red,#c94a4a)' : status==='In progress' ? '#d9822b' : 'var(--text-light)';
+// ── Canonical status→color (Phase 1 item #1, design-token pack) ──
+// Not started=blue · In progress=gold · Done=green · Overdue=red ·
+// Blocked=amber. Overdue is a DERIVED state, checked here via the same
+// _taIsOverdue() every other overdue display in this file already uses,
+// so a task's color can never disagree with whether this page's own
+// overdue flag would show on it. Takes the whole task object (not just
+// its status string) for exactly this reason — every call site already
+// has it in scope. Own copy of user.html's identical _dtStatusColor()
+// (hand-duplicated per rule #3).
+function _taStatusColor(t){
+  if(t.status==='Done') return 'var(--green)';
+  if(t.status==='Blocked') return 'var(--amber)';
+  if(_taIsOverdue(t)) return 'var(--red)';
+  if(t.status==='In progress') return 'var(--gold)';
+  return 'var(--blue)';
 }
 function _taPersonName(id){
   if(!id) return '—';
@@ -12767,7 +12840,7 @@ function _renderTaListTable(tasks, bodyId, emptyId){
           ${t.clientName?`<span class="ta-client-text">${escHtmlAdmin(t.clientName)}</span>`:''}
         </div>
         <div style="display:flex;align-items:center;gap:8px;" onclick="event.stopPropagation()">
-          <select class="ta-status-select" style="color:${_taStatusColor(t.status)};" onchange="_taChangeStatus('${t.id}', this.value, this)">
+          <select class="ta-status-select" style="color:${_taStatusColor(t)};" onchange="_taChangeStatus('${t.id}', this.value, this)">
             ${TA_STATUS_OPTIONS.map(s=>`<option value="${s}" ${s===(t.status||'Not started')?'selected':''}>${s}</option>`).join('')}
           </select>
           <button class="btn btn-xs btn-outline" style="color:var(--red,#c94a4a);" title="Delete task" onclick="deleteTaskInline('${t.id}')">✕</button>
@@ -13243,7 +13316,7 @@ function _renderTaDay(tasks){
           <div style="font-size:11px;color:var(--text-light);margin-top:2px;">${escHtmlAdmin(t.clientName||'—')} · ${assigneeLabel}</div>
         </div>
       </div>
-      <div style="font-size:11px;font-weight:700;color:${_taStatusColor(t.status)};white-space:nowrap;flex-shrink:0;">${t.status||'Not started'}</div>
+      <div style="font-size:11px;font-weight:700;color:${_taStatusColor(t)};white-space:nowrap;flex-shrink:0;">${t.status||'Not started'}</div>
     </div>`;
   }).join('');
 }
@@ -13293,7 +13366,7 @@ function openTaDetailPanel(id){
       <div style="color:var(--text-light);">Assignee</div><div>${escHtmlAdmin(_taPersonName(t.assigneeId))}</div>
       <div style="color:var(--text-light);">Assigned by</div><div>${escHtmlAdmin(_taAssignedByDisplay(t))}</div>
       <div style="color:var(--text-light);">Priority</div><div>${escHtmlAdmin(t.priority||'Normal')}</div>
-      <div style="color:var(--text-light);">Status</div><div style="color:${_taStatusColor(t.status)};font-weight:600;">${t.status||'Not started'}</div>
+      <div style="color:var(--text-light);">Status</div><div style="color:${_taStatusColor(t)};font-weight:600;">${t.status||'Not started'}</div>
       ${t.status==='Blocked' && t.blockReason ? `<div style="color:var(--text-light);">Blocked reason</div><div style="color:var(--red,#c94a4a);">${escHtmlAdmin(t.blockReason)}</div>` : ''}
       <div style="color:var(--text-light);">Due</div><div>${t.dueDate||'—'}</div>
       <div style="color:var(--text-light);">Assigned</div><div>${t.assignedDate ? `${_taFormatShortDate(t.assignedDate)} · ${_taAgeLabel(_taDaysSinceAssigned(t))}` : '—'}</div>
@@ -13304,7 +13377,7 @@ function openTaDetailPanel(id){
     ${_taReportedBlockHtml(t)}
     ${_taRecurringBlockHtml(t)}
     ${t.notes ? `<div style="margin-top:12px;"><div style="color:var(--text-light);font-size:12px;">Notes</div><div style="font-size:13px;white-space:pre-wrap;">${escHtmlAdmin(t.notes)}</div></div>` : ''}
-    ${(t.tags||[]).length ? `<div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap;">${t.tags.map(tag=>`<span style="font-size:11px;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:2px 8px;">${escHtmlAdmin(tag)}</span>`).join('')}</div>` : ''}
+    ${(t.tags||[]).length ? `<div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap;">${t.tags.map(tag=>`<span style="font-size:11px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);padding:2px 8px;">${escHtmlAdmin(tag)}</span>`).join('')}</div>` : ''}
   `;
   document.getElementById('taDetailOverlay').classList.add('open');
 }
@@ -14715,7 +14788,7 @@ function renderAdminTimeOff(){
         <div style="flex:1;min-width:200px;">
           <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
             <div style="font-size:14px;font-weight:800;color:var(--text-dark);">${escHtmlAdmin(r.userName||'Unknown')}</div>
-            <span style="font-size:11px;font-weight:700;padding:3px 10px;border-radius:10px;background:${statusBg};color:${statusColor};">${(r.status||'pending').toUpperCase()}</span>
+            <span style="font-size:11px;font-weight:700;padding:3px 10px;border-radius:var(--radius-sm);background:${statusBg};color:${statusColor};">${(r.status||'pending').toUpperCase()}</span>
           </div>
           <div style="font-size:13px;color:var(--text);font-weight:600;">📅 ${r.startDate} → ${r.endDate} (${r.days||'?'} day${(r.days||1)!==1?'s':''})</div>
           <div style="font-size:12px;color:var(--text-mid);margin-top:4px;">Type: ${escHtmlAdmin(r.type||'PTO')} · Submitted: ${submittedDate}</div>
@@ -14940,7 +15013,7 @@ function renderAdminMyTimeOff(){
     const statusBg = r.status==='approved'?'rgba(46,158,110,.1)':r.status==='denied'?'rgba(224,85,85,.1)':'rgba(245,185,66,.1)';
     return `<div style="padding:14px 0;border-bottom:1px solid var(--border);">
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
-        <span style="font-size:11px;font-weight:700;padding:3px 10px;border-radius:10px;background:${statusBg};color:${statusColor};">${(r.status||'pending').toUpperCase()}</span>
+        <span style="font-size:11px;font-weight:700;padding:3px 10px;border-radius:var(--radius-sm);background:${statusBg};color:${statusColor};">${(r.status||'pending').toUpperCase()}</span>
         <div style="font-size:13px;color:var(--text);font-weight:600;">📅 ${r.startDate} → ${r.endDate} (${r.days||'?'} day${(r.days||1)!==1?'s':''})</div>
       </div>
       <div style="font-size:12px;color:var(--text-mid);">Type: ${escHtmlAdmin(r.type||'PTO')}</div>
@@ -15211,7 +15284,7 @@ function renderAdminTimeOffLedger(){
       const probBadge = bal.onProbation
         ? `<span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:8px;background:rgba(217,119,6,.12);color:#d97706;margin-left:6px;">ON PROBATION</span>`
         : '';
-      return `<div style="padding:12px 14px;border:1px solid var(--border);border-radius:10px;">
+      return `<div style="padding:12px 14px;border:1px solid var(--border);border-radius:var(--radius-sm);">
         <div style="font-size:13px;font-weight:700;color:var(--text-dark);margin-bottom:6px;">${escHtml(p.name)}${probBadge}</div>
         <div style="display:flex;gap:16px;font-size:12px;color:var(--text-mid);flex-wrap:wrap;">
           <div>🤒 Sick: <strong>${bal.sick.remaining}/${bal.sick.entitlement}</strong> remaining</div>
@@ -15269,7 +15342,7 @@ function renderAdminTimeOffLedger(){
       return `<div style="padding:14px 0;border-bottom:1px solid var(--border);${rowStyle}">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
           <div style="font-size:13px;font-weight:700;color:var(--text-dark);">${escHtml(e.employeeName||'Unknown')}${marker}</div>
-          <span style="font-size:11px;font-weight:700;padding:3px 10px;border-radius:10px;background:${typeBg};color:${typeColor};">${(e.type||'').toUpperCase()}</span>
+          <span style="font-size:11px;font-weight:700;padding:3px 10px;border-radius:var(--radius-sm);background:${typeBg};color:${typeColor};">${(e.type||'').toUpperCase()}</span>
         </div>
         <div style="font-size:12px;color:var(--text-mid);margin-top:4px;">${dateLabel}</div>
         ${e.note?`<div style="font-size:12px;color:var(--text-mid);margin-top:4px;background:var(--bg);padding:8px 10px;border-radius:8px;">${escHtml(e.note)}</div>`:''}
@@ -15426,8 +15499,8 @@ function initPayroll(){
     const otRateVal = (customOtRate || rate * 1.5).toFixed(2);
     const initials=(u.name||'?').split(' ').map(w=>w[0]||'').join('').substring(0,2).toUpperCase();
     const _pc=_payPalette[i%_payPalette.length];
-    const probationBadge = isProbation ? `<span style="font-size:9px;background:#f59e0b22;color:#d97706;border:1px solid #d97706aa;border-radius:10px;padding:1px 6px;margin-left:6px;font-weight:700;vertical-align:middle;">Probation</span>` : '';
-    const otBadge = otOn ? `<span style="font-size:9px;background:#d9770618;color:#d97706;border:1px solid #d9770644;border-radius:10px;padding:1px 6px;margin-left:4px;font-weight:700;vertical-align:middle;">OT ${customOtRate?'$'+otRateVal+'/hr':'1.5×'}</span>` : `<span style="font-size:9px;background:#6b728018;color:#6b7280;border:1px solid #6b728044;border-radius:10px;padding:1px 6px;margin-left:4px;font-weight:700;vertical-align:middle;">No OT</span>`;
+    const probationBadge = isProbation ? `<span style="font-size:9px;background:#f59e0b22;color:#d97706;border:1px solid #d97706aa;border-radius:var(--radius-sm);padding:1px 6px;margin-left:6px;font-weight:700;vertical-align:middle;">Probation</span>` : '';
+    const otBadge = otOn ? `<span style="font-size:9px;background:#d9770618;color:#d97706;border:1px solid #d9770644;border-radius:var(--radius-sm);padding:1px 6px;margin-left:4px;font-weight:700;vertical-align:middle;">OT ${customOtRate?'$'+otRateVal+'/hr':'1.5×'}</span>` : `<span style="font-size:9px;background:#6b728018;color:#6b7280;border:1px solid #6b728044;border-radius:var(--radius-sm);padding:1px 6px;margin-left:4px;font-weight:700;vertical-align:middle;">No OT</span>`;
     return `<div class="payroll-row" data-uid="${u.id}" data-rate="${rate}" data-ot-enabled="${otOn}" data-ot-rate="${otRateVal}" style="display:grid;grid-template-columns:${gridCols};gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);">
       <div class="avatar" style="width:34px;height:34px;font-size:12px;background:${_pc}">${initials}</div>
       <div>
@@ -15478,7 +15551,7 @@ function initOTPolicyPanel(users){
             id="ot-thumb-${u.id}"></span>
         </div>
         <div>
-          <div style="font-size:13px;font-weight:600;color:var(--text-dark);">${u.name}${isProbation?'<span style="font-size:10px;background:#f59e0b22;color:#d97706;border:1px solid #d97706aa;border-radius:10px;padding:1px 7px;margin-left:7px;font-weight:700;">Probation</span>':''}</div>
+          <div style="font-size:13px;font-weight:600;color:var(--text-dark);">${u.name}${isProbation?'<span style="font-size:10px;background:#f59e0b22;color:#d97706;border:1px solid #d97706aa;border-radius:var(--radius-sm);padding:1px 7px;margin-left:7px;font-weight:700;">Probation</span>':''}</div>
           <div style="font-size:11px;color:var(--text-light);">${u.title||u.role||''} · $${rate}/hr regular</div>
         </div>
       </label>
@@ -15725,11 +15798,11 @@ function renderSavedPayrolls(){
   if(!combined.length){list.innerHTML='<div style="font-size:13px;color:var(--text-light);">No saved payrolls yet.</div>';return;}
   list.innerHTML=combined.map(p=>{
     if(p.recovered){
-      return `<div style="background:var(--bg);border-radius:10px;padding:14px;margin-bottom:10px;border:1px dashed var(--border);">
+      return `<div style="background:var(--bg);border-radius:var(--radius-sm);padding:14px;margin-bottom:10px;border:1px dashed var(--border);">
         <div style="display:flex;justify-content:space-between;align-items:center;">
           <div>
             <div style="font-size:13px;font-weight:700;color:var(--text-dark);">Week of ${p.weekStart}
-              <span style="font-size:9px;font-weight:700;padding:2px 8px;border-radius:10px;background:rgba(217,119,6,.12);color:#d97706;margin-left:6px;vertical-align:middle;">Recovered — total only</span>
+              <span style="font-size:9px;font-weight:700;padding:2px 8px;border-radius:var(--radius-sm);background:rgba(217,119,6,.12);color:#d97706;margin-left:6px;vertical-align:middle;">Recovered — total only</span>
             </div>
             <div style="font-size:11px;color:var(--text-light);margin-top:2px;">Per-employee breakdown not available.</div>
           </div>
@@ -15740,7 +15813,7 @@ function renderSavedPayrolls(){
     const rows=p.entries.filter(e=>e.hours>0).map(e=>{
       return `<div style="display:flex;justify-content:space-between;font-size:12px;padding:4px 0;"><span>${e.name}</span><span>${e.hours}h × $${e.rate} = <strong>$${e.pay.toFixed(2)}</strong></span></div>`;
     }).join('');
-    return `<div style="background:var(--bg);border-radius:10px;padding:14px;margin-bottom:10px;">
+    return `<div style="background:var(--bg);border-radius:var(--radius-sm);padding:14px;margin-bottom:10px;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
         <div><div style="font-size:13px;font-weight:700;color:var(--text-dark);">Week ${p.weekStart} → ${p.weekEnd}</div>
         <div style="font-size:11px;color:var(--text-light);">Saved ${new Date(p.savedAt).toLocaleString()}</div></div>
@@ -16503,11 +16576,11 @@ function renderMyCommissionsAdmin(){
     const [color,bg] = STATUS_META[r.status] || STATUS_META.pending;
     const monthNet = (r.entries||[]).reduce((s,e)=>s+(Number(e.net)||0),0);
     const rows = (r.entries||[]).map(e=>`<div style="display:flex;justify-content:space-between;font-size:12px;padding:4px 0;"><span>${escHtml(e.client||'(unnamed client)')}</span><span>net $${(Number(e.net)||0).toFixed(2)}</span></div>`).join('');
-    return `<div style="background:var(--bg);border-radius:10px;padding:14px;margin-bottom:10px;">
+    return `<div style="background:var(--bg);border-radius:var(--radius-sm);padding:14px;margin-bottom:10px;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
         <div>
           <div style="font-size:13px;font-weight:700;color:var(--text-dark);">${r.month}
-            <span style="font-size:9px;font-weight:700;padding:2px 8px;border-radius:10px;background:${bg};color:${color};margin-left:6px;">${(r.status||'pending').replace('_',' ').toUpperCase()}</span>
+            <span style="font-size:9px;font-weight:700;padding:2px 8px;border-radius:var(--radius-sm);background:${bg};color:${color};margin-left:6px;">${(r.status||'pending').replace('_',' ').toUpperCase()}</span>
           </div>
           <div style="font-size:11px;color:var(--text-light);">Rate ${_commRecordRateLabel(r)} · Month net $${monthNet.toFixed(2)}${r.payoutDate?' · Payout '+r.payoutDate:''}</div>
         </div>
@@ -16681,7 +16754,7 @@ function renderPlatformsList(){
     return;
   }
   wrap.innerHTML = platforms.map((p,i)=>`
-    <div class="platform-row" data-pid="${p.id}" style="display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:10px;align-items:center;padding:10px 14px;background:var(--bg);border:1px solid var(--border);border-radius:10px;">
+    <div class="platform-row" data-pid="${p.id}" style="display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:10px;align-items:center;padding:10px 14px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);">
       <input class="form-input" style="margin:0;" placeholder="Platform name *" value="${escHtml(p.name)}" oninput="updatePlatformField('${p.id}','name',this.value)" required>
       <input class="form-input" style="margin:0;" placeholder="Category (e.g. CRM, Design)" value="${escHtml(p.category||'')}" oninput="updatePlatformField('${p.id}','category',this.value)">
       <input class="form-input" style="margin:0;" placeholder="Login URL (optional)" value="${escHtml(p.url||'')}" oninput="updatePlatformField('${p.id}','url',this.value)">
@@ -16946,7 +17019,7 @@ function renderNewUserCredRows(){
     return;
   }
   wrap.innerHTML = platforms.map(p=>`
-    <div style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:12px 14px;">
+    <div style="background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px 14px;">
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
         <span style="font-size:13px;font-weight:700;color:var(--text-dark);flex:1;">${escHtml(p.name)}</span>
         <span style="font-size:10px;color:var(--text-light);background:var(--card);border:1px solid var(--border);border-radius:6px;padding:2px 8px;">${escHtml(p.category||'')}</span>
@@ -17017,8 +17090,8 @@ function _showEmailPreview({ to, subject, body, subtitle, sendPayload }){
   overlay.id = 'emailPreviewModalDynamic';
   overlay.style.cssText = 'position:fixed;inset:0;background:rgba(30,50,80,.45);z-index:9999;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(3px);';
   overlay.innerHTML = `
-    <div style="background:var(--card,#fff);border-radius:14px;max-width:580px;width:95%;box-shadow:0 24px 60px rgba(0,0,0,.3);max-height:90vh;overflow:hidden;display:flex;flex-direction:column;">
-      <div style="background:linear-gradient(135deg,#1A3A6E,#2E5DA6);padding:18px 22px;border-radius:14px 14px 0 0;display:flex;justify-content:space-between;align-items:center;">
+    <div style="background:var(--card,#fff);border-radius:var(--r);max-width:580px;width:95%;box-shadow:0 24px 60px rgba(0,0,0,.3);max-height:90vh;overflow:hidden;display:flex;flex-direction:column;">
+      <div style="background:linear-gradient(135deg,#1A3A6E,#2E5DA6);padding:18px 22px;border-radius:var(--r) var(--r) 0 0;display:flex;justify-content:space-between;align-items:center;">
         <div>
           <div style="font-size:17px;font-weight:700;color:#fff;">✉️ Send Invitation Email</div>
           <div style="font-size:12px;color:rgba(255,255,255,.75);margin-top:3px;">${escHtml(subtitle||'Review and send the welcome email')}</div>
@@ -19073,7 +19146,7 @@ function _rmRenderArchive(archived){
         ${archivedOn?`<span style="font-size:10px;color:var(--text-light);">Done ${archivedOn}</span>`:''}
         ${catLabel?`<span class="rm-cat" style="opacity:.7;">${escHtmlAdmin(catLabel)}</span>`:''}
         <span class="rm-badge ${t.owner}" style="opacity:.7;">${ownerLabel}</span>
-        <span style="font-size:10px;background:var(--bg);border-radius:10px;padding:2px 7px;color:var(--text-light);">${bucketLabels[t.bucket]||t.bucket}</span>
+        <span style="font-size:10px;background:var(--bg);border-radius:var(--radius-sm);padding:2px 7px;color:var(--text-light);">${bucketLabels[t.bucket]||t.bucket}</span>
         <button class="rm-restore-btn" onclick="rmRestoreTask('${safeId}')">↩ Restore</button>
         <button class="rm-edit-archived-btn" onclick="rmEditArchivedTask('${safeId}')">✏️ Edit</button>
         <button class="rm-del-btn" onclick="rmDeleteTask('${safeId}')" style="font-size:11px;padding:3px 8px;border-radius:8px;border:1px solid #e05555;color:#e05555;background:none;cursor:pointer;">Delete</button>

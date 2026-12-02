@@ -62,17 +62,54 @@ window.addEventListener('appinstalled', function(){
   --off-white: #F7F7F5;
   --cool-grey: #E0E4EC;
 
+  /* ── Redesign token pack (Phase 1 item #1, approved mockup) ──────────
+     New names only — no existing variable above is removed/renamed, so
+     every pre-existing var(--whatever) usage keeps working unchanged.
+     Several of these equal an existing value under a new, spec-given
+     name (--navy=--text-dark, --blue=--text, --sky=--bg2, --gold-d=
+     --gold-dark, --cream already matches) — kept as their own literal
+     declarations, not var()-aliases, so this block reads as the exact
+     token pack from the mockup, copy-pasteable against it. These are all
+     semantic/status/brand colors, same category as the pre-existing
+     --gold/--green/--red/--orange just above — deliberately NOT
+     overridden by the navy theme below, for the identical reason that
+     comment already gives for those: a status color must read the same
+     regardless of which surface theme is active. */
+  --navy: #1A3A6E;
+  --blue: #2E5DA6;
+  --sky: #E8F1FC;
+  --gold-d: #C98F00;
+  --green-t: #E3F5EC;
+  --red-t: #FBE6E6;
+  --amber: #D97706;
+  --amber-t: #FBEBD6;
+  --lav: #ECE9FB;
+  --lav-ink: #5A4BD1;
+  /* --sh equals the existing --shadow value verbatim (new canonical name
+     only); --sh-md is a genuinely new, softer/larger elevated shadow —
+     see the navy-theme override below for why both are repeated there. */
+  --sh: 0 2px 12px rgba(26,58,110,.08);
+  --sh-md: 0 10px 34px rgba(26,58,110,.14);
+  --r: 18px;
+  --radius-sm: 12px;
 }
 /* Navy theme — the only alternate theme; Dark was removed since it wasn't
    on-brand and gave a third, unbranded look. --btn/--gold/--green/--red are
    deliberately NOT overridden here: gold CTA and semantic colors stay
    identical to the Light (root) theme, only the surface/text colors flip
-   for a dark ground, so the brand reads the same either way. */
+   for a dark ground, so the brand reads the same either way. Same reasoning
+   applies to every new status/brand token above (--navy/--blue/--sky/
+   --gold-d/--green-t/--red-t/--amber/--amber-t/--lav/--lav-ink) — none of
+   them are overridden here either. --sh/--sh-md ARE overridden, mirroring
+   --shadow/--shadow-md's own existing navy treatment immediately below —
+   a shadow tinted toward the light theme's navy-on-white (rgba(26,58,110,…))
+   would look wrong floating on top of an already-navy background. */
 [data-theme="navy"] {
   --bg:#1A3A6E;--bg2:#234A82;--card:#20447A;--sidebar:#152F5C;
   --text:#FFFFFF;--text-dark:#FFFFFF;--text-mid:#C9D9EF;--text-light:#93B0D9;
   --border:rgba(255,255,255,0.15);--border-hover:rgba(255,255,255,0.3);
   --shadow:0 2px 12px rgba(0,0,0,0.35);--shadow-md:0 4px 24px rgba(0,0,0,0.45);
+  --sh:0 2px 12px rgba(0,0,0,0.35);--sh-md:0 10px 34px rgba(0,0,0,0.5);
 }
 *{box-sizing:border-box;margin:0;padding:0;}
 body{font-family:'Poppins',sans-serif;background:linear-gradient(160deg,var(--bg) 0%,var(--bg2) 100%);color:var(--text);min-height:100vh;overflow-x:hidden;}
@@ -102,7 +139,7 @@ body{ padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inse
 
 /* ── LOGIN ── */
 .login-screen{display:flex;align-items:center;justify-content:center;min-height:100vh;background:#152444;}
-.login-box{background:var(--card);border-radius:14px;padding:48px 44px;width:420px;box-shadow:var(--shadow-md);border:1px solid var(--border);}
+.login-box{background:var(--card);border-radius:var(--r);padding:48px 44px;width:420px;box-shadow:var(--sh-md);border:1px solid var(--border);}
 .login-logo{display:flex;flex-direction:column;align-items:center;gap:10px;margin-bottom:28px;justify-content:center;}
 .login-logo-icon{display:flex;align-items:center;justify-content:center;}
 .login-logo-icon svg{width:34px;height:auto;display:block;}
@@ -112,9 +149,9 @@ body{ padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inse
 .login-sub{font-size:13px;color:var(--text-light);text-align:center;margin-bottom:28px;}
 .form-group{margin-bottom:16px;}
 .form-label{display:block;font-size:12px;font-weight:700;color:var(--text);margin-bottom:6px;letter-spacing:.06em;text-transform:uppercase;}
-.form-input{width:100%;padding:11px 14px;border:1.5px solid var(--border);border-radius:10px;font-family:'Poppins',sans-serif;font-size:14px;color:var(--text-dark);background:#fafcff;transition:border-color .2s;}
+.form-input{width:100%;padding:11px 14px;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-family:'Poppins',sans-serif;font-size:14px;color:var(--text-dark);background:#fafcff;transition:border-color .2s;}
 .form-input:focus{outline:none;border-color:var(--text);background:#fff;}
-.btn{display:inline-flex;align-items:center;gap:8px;padding:11px 22px;border-radius:10px;font-family:'Poppins',sans-serif;font-size:14px;font-weight:700;cursor:pointer;border:none;transition:all .2s;}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:11px 22px;border-radius:var(--radius-sm);font-family:'Poppins',sans-serif;font-size:14px;font-weight:700;cursor:pointer;border:none;transition:all .2s;}
 .btn-primary{background:var(--btn);color:#FFFFFF;width:100%;justify-content:center;margin-top:8px;font-weight:800;}
 .btn-primary:hover{background:var(--btn-hover);color:#fff;transform:translateY(-1px);}
 .btn-blue{background:var(--text);color:#fff;}
@@ -168,7 +205,7 @@ body{ padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inse
 .sidebar-nav{flex:1;padding:14px 10px;overflow-y:auto;}
 .nav-group-label{font-size:10px;font-weight:700;color:var(--text-light);letter-spacing:.12em;text-transform:uppercase;padding:14px 10px 6px;display:flex;align-items:center;gap:6px;}
 .nav-group-label::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--accent);flex-shrink:0;}
-.nav-item{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:10px;cursor:pointer;font-size:13.5px;font-weight:600;color:var(--text-mid);transition:all .15s;margin-bottom:3px;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:var(--radius-sm);cursor:pointer;font-size:13.5px;font-weight:600;color:var(--text-mid);transition:all .15s;margin-bottom:3px;}
 .nav-item:hover{background:var(--bg);color:var(--text-dark);transform:translateX(2px);}
 .nav-item.active{background:linear-gradient(90deg,var(--gold-light),rgba(250,194,49,.05));color:var(--text-dark);border-left:3px solid var(--gold);font-weight:700;box-shadow:0 2px 10px rgba(250,194,49,.18);}
 .nav-item .ni{flex-shrink:0;width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center;transition:transform .15s;}
@@ -220,7 +257,7 @@ body{ padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inse
 .nav-lock{margin-left:auto;font-size:11px;opacity:.7;display:none;}
 .nav-item.locked .nav-lock{display:inline;}
 .sidebar-user{border-top-color:#26375c;}
-.sidebar-user-card{display:flex;align-items:center;gap:10px;background:var(--bg);border-radius:10px;padding:10px 12px;}
+.sidebar-user-card{display:flex;align-items:center;gap:10px;background:var(--bg);border-radius:var(--radius-sm);padding:10px 12px;}
 .avatar{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#2E5DA6,#5B84C4);display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:700;flex-shrink:0;overflow:hidden;}
 .avatar img{width:100%;height:100%;object-fit:cover;}
 .su-name{font-size:13px;font-weight:700;color:var(--text-dark);line-height:1.2;}
@@ -267,8 +304,8 @@ body{ padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inse
 .help-section.open .help-section-body{display:block;}
 .help-section-tip{margin-bottom:6px;font-weight:600;color:var(--text-dark);}
 .content{padding:28px 32px;flex:1;}
-.card{background:var(--card);border-radius:14px;border:1px solid var(--border);box-shadow:var(--shadow);transition:box-shadow .2s;}
-.card:hover{box-shadow:var(--shadow-md);}
+.card{background:var(--card);border-radius:var(--r);border:1px solid var(--border);box-shadow:var(--shadow);transition:box-shadow .2s;}
+.card:hover{box-shadow:var(--sh-md);}
 .card-header{padding:18px 22px 0;display:flex;align-items:center;justify-content:space-between;}
 .card-title{font-family:'Poppins',sans-serif;font-size:16px;color:var(--text-dark);}
 .card-sub{font-size:12px;color:var(--text-light);margin-top:2px;}
@@ -285,8 +322,8 @@ body{ padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inse
   .ops-grid, .ops-grid-3{grid-template-columns:1fr;}
   .ops-grid > *, .ops-grid-3 > *{min-width:0;}
 }
-.stat-card{background:var(--card);border-radius:14px;border:1px solid var(--border);padding:20px;box-shadow:var(--shadow);transition:transform .2s,box-shadow .2s;}
-.stat-card:hover{transform:translateY(-2px);box-shadow:var(--shadow-md);}
+.stat-card{background:var(--card);border-radius:var(--r);border:1px solid var(--border);padding:20px;box-shadow:var(--shadow);transition:transform .2s,box-shadow .2s;}
+.stat-card:hover{transform:translateY(-2px);box-shadow:var(--sh-md);}
 .stat-label{font-size:11px;font-weight:700;color:var(--text-light);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px;}
 .stat-value{font-family:'Poppins',sans-serif;font-size:28px;background:linear-gradient(135deg,var(--text-dark),var(--accent));-webkit-background-clip:text;background-clip:text;color:transparent;}
 .stat-sub{font-size:12px;color:var(--text-light);margin-top:4px;}
@@ -294,7 +331,7 @@ body{ padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inse
    reusing .stat-card (which stays as-is for the Overview page etc.) — the
    real-user complaint was specifically that these read as "big chunky
    boxes"; this is a smaller, denser tile for this one row only. */
-.mywork-stat{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:10px 14px;}
+.mywork-stat{background:var(--card);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 14px;}
 .mywork-stat-label{font-size:9px;font-weight:700;color:var(--text-light);text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px;}
 .mywork-stat-value{font-family:'Poppins',sans-serif;font-size:19px;font-weight:800;color:var(--text-dark);}
 .mywork-stat-sub{font-size:9px;color:var(--text-light);margin-top:2px;white-space:nowrap;}
@@ -314,7 +351,7 @@ body{ padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inse
 @media (max-width: 480px){
   .mobile-stack-tbl thead{display:none;}
   .mobile-stack-tbl, .mobile-stack-tbl tbody, .mobile-stack-tbl tfoot, .mobile-stack-tbl tr, .mobile-stack-tbl td{display:block;width:100%;}
-  .mobile-stack-tbl tr{border:1px solid var(--border);border-radius:10px;margin:10px 0;padding:4px 0;}
+  .mobile-stack-tbl tr{border:1px solid var(--border);border-radius:var(--radius-sm);margin:10px 0;padding:4px 0;}
   .mobile-stack-tbl td{text-align:right!important;padding:6px 14px!important;border-bottom:none!important;display:flex;align-items:center;justify-content:space-between;gap:10px;max-width:none!important;white-space:normal!important;text-overflow:clip!important;}
   .mobile-stack-tbl td[data-label]::before{content:attr(data-label);font-size:10.5px;font-weight:700;color:var(--text-light);text-transform:uppercase;letter-spacing:.06em;text-align:left;}
   .mobile-stack-tbl td[data-label=""]{font-size:14px!important;padding-bottom:8px!important;border-bottom:1px solid var(--border)!important;margin-bottom:4px;}
@@ -324,17 +361,40 @@ body{ padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inse
 .badge-working{background:#e8f8f0;color:var(--green);}
 .badge-pending{background:#fff8e8;color:var(--orange);}
 .badge-issue{background:#fde8e8;color:var(--red);}
+
+/* ── ONE status→color mapping (Phase 1 item #1, design-token pack) ──────
+   Not started=sky/blue · In progress=gold/cream · In review=lavender ·
+   Done=green · Overdue=red · Blocked=amber — the exact mapping table from
+   the approved mockup, applied everywhere a status badge/pill/dot renders
+   in this file. Compose with the existing .status-badge base above for a
+   full pill (class="status-badge st-done"), or use .status-dot alone for
+   a bare colored dot (the small circular indicators this file already has
+   several of). Own copy of index.html's identical block (hand-duplicated
+   per rule #3 — this file shares no CSS with that one). */
+.st-notstarted{background:var(--sky);color:var(--blue);}
+.st-inprogress{background:var(--cream);color:var(--gold-d);}
+.st-review{background:var(--lav);color:var(--lav-ink);}
+.st-done{background:var(--green-t);color:var(--green);}
+.st-overdue{background:var(--red-t);color:var(--red);}
+.st-blocked{background:var(--amber-t);color:var(--amber);}
+.status-dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex-shrink:0;}
+.status-dot.st-notstarted{background:var(--blue);}
+.status-dot.st-inprogress{background:var(--gold);}
+.status-dot.st-review{background:var(--lav-ink);}
+.status-dot.st-done{background:var(--green);}
+.status-dot.st-overdue{background:var(--red);}
+.status-dot.st-blocked{background:var(--amber);}
 .badge-blue{background:rgba(45,107,182,.1);color:var(--text);}
-.pulse-card{background:var(--card);border-radius:14px;border:1px solid var(--border);padding:20px;margin-bottom:18px;}
+.pulse-card{background:var(--card);border-radius:var(--r);border:1px solid var(--border);padding:20px;margin-bottom:18px;}
 .pulse-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
 .pulse-title{font-family:'Poppins',sans-serif;font-size:16px;color:var(--text-dark);}
-.pulse-user{display:flex;align-items:center;gap:12px;background:var(--bg);border-radius:10px;padding:12px 14px;margin-bottom:10px;}
+.pulse-user{display:flex;align-items:center;gap:12px;background:var(--bg);border-radius:var(--radius-sm);padding:12px 14px;margin-bottom:10px;}
 .pulse-name{font-size:14px;font-weight:700;color:var(--text-dark);}
 .pulse-role{font-size:12px;color:var(--text-light);}
-.pulse-msg{text-align:center;padding:14px;background:rgba(45,107,182,.06);border-radius:10px;font-size:13px;color:var(--text-mid);font-style:italic;}
-.eod-section{background:var(--card);border-radius:14px;border:1px solid var(--border);padding:20px;margin-bottom:18px;}
+.pulse-msg{text-align:center;padding:14px;background:rgba(45,107,182,.06);border-radius:var(--radius-sm);font-size:13px;color:var(--text-mid);font-style:italic;}
+.eod-section{background:var(--card);border-radius:var(--r);border:1px solid var(--border);padding:20px;margin-bottom:18px;}
 .eod-empty{text-align:center;padding:24px;color:var(--text-light);font-size:13px;}
-.coc-item{display:flex;align-items:center;gap:12px;padding:12px;border-radius:10px;background:var(--bg);margin-bottom:8px;}
+.coc-item{display:flex;align-items:center;gap:12px;padding:12px;border-radius:var(--radius-sm);background:var(--bg);margin-bottom:8px;}
 .coc-icon{width:34px;height:34px;border-radius:50%;background:var(--text);display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px;flex-shrink:0;}
 .coc-role{font-size:11px;color:var(--text-light);text-transform:uppercase;letter-spacing:.06em;}
 .coc-name{font-size:13px;font-weight:700;color:var(--text-dark);}
@@ -351,7 +411,7 @@ body{ padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inse
 .dash-hero-sub{display:flex;gap:10px;flex-wrap:wrap;}
 .dash-hero-pill{background:rgba(255,255,255,.16);border-radius:20px;padding:5px 12px;font-size:12.5px;font-weight:700;}
 .dash-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:18px;}
-.dash-tile{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px 18px;box-shadow:var(--shadow);cursor:pointer;transition:transform .15s,box-shadow .15s;}
+.dash-tile{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:16px 18px;box-shadow:var(--shadow);cursor:pointer;transition:transform .15s,box-shadow .15s;}
 .dash-tile:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(0,0,0,.08);}
 .dash-tile-value{font-size:26px;font-weight:800;color:var(--text-dark);}
 .dash-tile-label{font-size:11px;font-weight:700;color:var(--text-light);text-transform:uppercase;letter-spacing:.04em;margin-top:4px;display:flex;align-items:center;}
@@ -361,7 +421,7 @@ body{ padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inse
 @media (max-width:860px){.dash-grid-2{grid-template-columns:1fr;}}
 .dash-week-strip{display:flex;gap:8px;}
 @media (max-width:600px){.dash-week-strip{flex-wrap:wrap;}.dash-week-day{min-width:30%;}}
-.dash-week-day{flex:1;background:var(--bg);border-radius:10px;padding:8px 6px;text-align:center;min-width:0;}
+.dash-week-day{flex:1;background:var(--bg);border-radius:var(--radius-sm);padding:8px 6px;text-align:center;min-width:0;}
 .dash-week-day-label{font-size:10px;font-weight:700;color:var(--text-light);text-transform:uppercase;letter-spacing:.03em;margin-bottom:4px;}
 .dash-chip{border-radius:7px;padding:3px 4px;font-size:10px;font-weight:700;color:#fff;margin-top:4px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .dash-gauge-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px 0;}
@@ -371,9 +431,9 @@ body{ padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inse
 .dash-upnext-item{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);cursor:pointer;}
 .dash-upnext-item:last-child{border-bottom:none;}
 
-.tracker-embed-wrap{background:var(--card);border:1px solid var(--border);border-radius:14px;overflow:hidden;box-shadow:var(--shadow);height:calc(100vh - 170px);min-height:520px;}
+.tracker-embed-wrap{background:var(--card);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow);height:calc(100vh - 170px);min-height:520px;}
 .tracker-embed-frame{display:block;width:100%;height:100%;border:none;}
-.roadmap-section{background:var(--cream);border:1px solid var(--cream-dark);border-radius:14px;padding:20px;}
+.roadmap-section{background:var(--cream);border:1px solid var(--cream-dark);border-radius:var(--r);padding:20px;}
 /* My Roadmap panel (2026-09-11) — softer yellow than the shared .roadmap-section
    default above, scoped by id (own copy, zero-shared-code rule with index.html). */
 #roadmap-section{background:#FDF3D3;}
@@ -381,7 +441,7 @@ body{ padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inse
 .roadmap-subtitle{font-size:11px;color:var(--text-light);margin-bottom:14px;}
 .roadmap-phase{margin-bottom:14px;}
 .roadmap-phase-title{font-size:12px;font-weight:700;color:var(--btn);margin-bottom:8px;text-transform:uppercase;letter-spacing:.06em;}
-.roadmap-phase.active-phase{background:rgba(45,107,182,.06);border-radius:10px;padding:10px;}
+.roadmap-phase.active-phase{background:rgba(45,107,182,.06);border-radius:var(--radius-sm);padding:10px;}
 .roadmap-phase.done-phase .roadmap-phase-title{color:var(--text-light);}
 .roadmap-item{display:flex;align-items:flex-start;gap:8px;font-size:12.5px;color:var(--text-mid);margin-bottom:6px;cursor:pointer;user-select:none;}
 .roadmap-item:hover{color:var(--text-dark);}
@@ -391,7 +451,7 @@ body{ padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inse
 .roadmap-dot{width:6px;height:6px;background:var(--text);border-radius:50%;margin-top:5px;flex-shrink:0;}
 .roadmap-progress-bar{height:4px;background:var(--border);border-radius:4px;overflow:hidden;margin-top:8px;}
 .roadmap-progress-fill{height:100%;background:var(--green);border-radius:4px;transition:width .3s;}
-.report-tabs{display:flex;gap:4px;background:var(--bg2);border-radius:10px;padding:4px;margin-bottom:20px;width:fit-content;}
+.report-tabs{display:flex;gap:4px;background:var(--bg2);border-radius:var(--radius-sm);padding:4px;margin-bottom:20px;width:fit-content;}
 .report-tab{padding:7px 18px;border-radius:7px;font-size:13px;font-weight:600;cursor:pointer;color:var(--text-mid);transition:all .15s;}
 .report-tab.active{background:var(--card);color:var(--text);box-shadow:0 1px 6px rgba(45,107,182,.1);}
 .report-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px;}
@@ -414,13 +474,13 @@ body{ padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inse
 .note-win{color:var(--green);}
 .note-issue{color:var(--red);}
 .blocker-item{background:var(--card);border-radius:12px;border:1px solid var(--border);padding:16px;margin-bottom:10px;transition:box-shadow .2s;}
-.blocker-item:hover{box-shadow:var(--shadow-md);}
+.blocker-item:hover{box-shadow:var(--sh-md);}
 .blocker-header{display:flex;align-items:center;gap:10px;margin-bottom:8px;}
 .blocker-title{font-size:14px;font-weight:700;color:var(--text-dark);flex:1;}
 .blocker-desc{font-size:13px;color:var(--text-mid);margin-bottom:10px;}
 .brand-section{margin-bottom:20px;}
 .brand-cat-title{font-family:'Poppins',sans-serif;font-size:15px;color:var(--text-dark);margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--border);}
-.brand-item{display:flex;align-items:flex-start;gap:10px;padding:10px 14px;border-radius:10px;margin-bottom:6px;}
+.brand-item{display:flex;align-items:flex-start;gap:10px;padding:10px 14px;border-radius:var(--radius-sm);margin-bottom:6px;}
 .brand-do{background:rgba(46,158,110,.07);border:1px solid rgba(46,158,110,.15);}
 .brand-dont{background:rgba(224,85,85,.07);border:1px solid rgba(224,85,85,.15);}
 .brand-icon{font-size:16px;flex-shrink:0;margin-top:1px;}
@@ -446,7 +506,7 @@ body{ padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inse
 }
 .modal-overlay{display:none;position:fixed;inset:0;background:rgba(30,50,80,.35);z-index:200;align-items:center;justify-content:center;backdrop-filter:blur(3px);}
 .modal-overlay.open{display:flex;}
-.modal{background:var(--card);border-radius:18px;padding:0;width:600px;max-width:96vw;max-height:92vh;overflow-y:auto;box-shadow:0 20px 60px rgba(30,50,80,.2);}
+.modal{background:var(--card);border-radius:var(--r);padding:0;width:600px;max-width:96vw;max-height:92vh;overflow-y:auto;box-shadow:0 20px 60px rgba(30,50,80,.2);}
 .modal-lg{width:720px;}
 .modal-header{padding:24px 28px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:var(--card);z-index:10;}
 .modal-title{font-family:'Poppins',sans-serif;font-size:20px;color:var(--text-dark);}
@@ -455,9 +515,9 @@ body{ padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inse
 .modal-body{padding:24px 28px;}
 .modal-footer{padding:16px 28px 24px;display:flex;gap:10px;justify-content:flex-end;border-top:1px solid var(--border);}
 .form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
-.form-select{width:100%;padding:11px 14px;border:1.5px solid var(--border);border-radius:10px;font-family:'Poppins',sans-serif;font-size:14px;color:var(--text-dark);background:#fafcff;appearance:none;cursor:pointer;}
+.form-select{width:100%;padding:11px 14px;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-family:'Poppins',sans-serif;font-size:14px;color:var(--text-dark);background:#fafcff;appearance:none;cursor:pointer;}
 .form-select:focus{outline:none;border-color:var(--text);}
-.form-textarea{width:100%;padding:11px 14px;border:1.5px solid var(--border);border-radius:10px;font-family:'Poppins',sans-serif;font-size:13px;color:var(--text-dark);background:#fafcff;resize:vertical;min-height:80px;}
+.form-textarea{width:100%;padding:11px 14px;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-family:'Poppins',sans-serif;font-size:13px;color:var(--text-dark);background:#fafcff;resize:vertical;min-height:80px;}
 .form-textarea:focus{outline:none;border-color:var(--text);}
 .form-hint{font-size:11px;color:var(--text-light);margin-top:4px;}
 .section-divider{font-size:11px;font-weight:700;color:var(--text-light);text-transform:uppercase;letter-spacing:.1em;margin:20px 0 12px;padding-top:16px;border-top:1px solid var(--border);}
@@ -486,11 +546,11 @@ body{ padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inse
 .step-dot{flex:1;height:4px;border-radius:2px;background:var(--bg2);}
 .step-dot.done{background:var(--text);}
 .step-dot.current{background:var(--accent);}
-.toast{position:fixed;bottom:28px;right:28px;background:var(--text-dark);color:#fff;padding:12px 20px;border-radius:10px;font-size:13px;font-weight:600;z-index:999;transform:translateY(80px);opacity:0;transition:all .3s;box-shadow:0 8px 24px rgba(30,50,80,.25);}
+.toast{position:fixed;bottom:28px;right:28px;background:var(--text-dark);color:#fff;padding:12px 20px;border-radius:var(--radius-sm);font-size:13px;font-weight:600;z-index:999;transform:translateY(80px);opacity:0;transition:all .3s;box-shadow:0 8px 24px rgba(30,50,80,.25);}
 .toast.show{transform:translateY(0);opacity:1;}
 .page-section{display:none;}
 .page-section.active{display:block;}
-.appear-opt{display:flex;align-items:center;gap:14px;padding:12px;border-radius:10px;border:2px solid var(--border);cursor:pointer;margin-bottom:8px;transition:border-color .2s;}
+.appear-opt{display:flex;align-items:center;gap:14px;padding:12px;border-radius:var(--radius-sm);border:2px solid var(--border);cursor:pointer;margin-bottom:8px;transition:border-color .2s;}
 .appear-opt.selected{border-color:var(--text);}
 .appear-opt-preview{width:48px;height:32px;border-radius:6px;flex-shrink:0;}
 .appear-opt-name{font-size:13px;font-weight:600;color:var(--text-dark);}
@@ -513,7 +573,7 @@ body{ padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inse
 .msg-layout{display:grid;grid-template-columns:240px 1fr;gap:16px;height:calc(100vh - 230px);min-height:420px;}
 .msg-inbox-panel{display:flex;flex-direction:column;height:100%;min-height:0;}
 .msg-inbox-list{display:flex;flex-direction:column;gap:6px;overflow-y:auto;flex:1;}
-.msg-inbox-item{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--card);border:1px solid var(--border);border-radius:10px;cursor:pointer;transition:background .15s;}
+.msg-inbox-item{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--card);border:1px solid var(--border);border-radius:var(--radius-sm);cursor:pointer;transition:background .15s;}
 .msg-inbox-item:hover{background:var(--bg2);}
 .msg-inbox-item.msg-active{border-color:var(--text);background:var(--bg2);}
 .msg-inbox-avatar{width:34px;height:34px;border-radius:50%;background:var(--text);color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;}
@@ -530,7 +590,7 @@ body{ padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inse
 .msg-meta{font-size:10px;opacity:.55;margin-top:5px;}
 .msg-sender-name{font-size:10px;font-weight:700;color:var(--text-light);margin-bottom:4px;}
 .msg-compose{display:flex;flex-direction:column;gap:8px;flex-shrink:0;}
-.msg-compose textarea{width:100%;box-sizing:border-box;resize:none;height:80px;padding:12px 14px;border:1px solid var(--border);border-radius:10px;font-size:13px;font-family:inherit;background:var(--bg);color:var(--text-dark);outline:none;transition:border-color .15s;}
+.msg-compose textarea{width:100%;box-sizing:border-box;resize:none;height:80px;padding:12px 14px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:13px;font-family:inherit;background:var(--bg);color:var(--text-dark);outline:none;transition:border-color .15s;}
 .msg-compose textarea:focus{border-color:var(--text);}
 .msg-compose-actions{display:flex;justify-content:flex-end;}
 .msg-empty{text-align:center;padding:48px 20px;color:var(--text-light);font-size:13px;}
@@ -569,7 +629,7 @@ body{ padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inse
 .tip-chip{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--border);border-radius:20px;padding:7px 8px 7px 13px;font-size:11.5px;color:var(--text-dark);box-shadow:0 6px 18px rgba(0,0,0,.14);max-width:270px;position:fixed;z-index:9500;}
 .tip-chip button{background:none;border:none;cursor:pointer;color:var(--text-light);font-size:13px;line-height:1;padding:2px 4px;flex-shrink:0;}
 .tour-overlay{position:fixed;inset:0;z-index:9600;pointer-events:none;}
-.tour-spotlight{position:fixed;border-radius:10px;box-shadow:0 0 0 4000px rgba(15,23,42,.55);pointer-events:none;transition:top .2s,left .2s,width .2s,height .2s;}
+.tour-spotlight{position:fixed;border-radius:var(--radius-sm);box-shadow:0 0 0 4000px rgba(15,23,42,.55);pointer-events:none;transition:top .2s,left .2s,width .2s,height .2s;}
 .tour-popover{position:fixed;background:#fff;border-radius:14px;padding:16px 18px;width:320px;max-height:70vh;overflow-y:auto;box-shadow:0 14px 34px rgba(0,0,0,.28);pointer-events:none;transition:top .2s,left .2s;}
 .tour-popover-arrow{position:absolute;width:0;height:0;border-left:8px solid transparent;border-right:8px solid transparent;}
 .tour-popover-arrow.arrow-up{top:-8px;border-bottom:8px solid #fff;}
@@ -636,7 +696,7 @@ body{ padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inse
    same color .btn-toggle-active already uses everywhere else. */
 .dt-status-pill{padding:6px 14px;border-radius:20px;font-size:12px;font-weight:600;border:1.5px solid var(--border-hover);background:transparent;color:var(--text-dark);cursor:pointer;transition:all .15s;}
 .dt-status-pill.active{background:var(--gold);color:#fff;border-color:var(--gold);font-weight:700;}
-.dt-status-pill .dt-pill-count{font-size:10px;background:var(--bg2);border-radius:10px;padding:1px 6px;margin-left:4px;color:var(--text-dark);}
+.dt-status-pill .dt-pill-count{font-size:10px;background:var(--bg2);border-radius:var(--radius-sm);padding:1px 6px;margin-left:4px;color:var(--text-dark);}
 .dt-status-pill.active .dt-pill-count{background:rgba(255,255,255,.28);color:#fff;}
 .dt-cat-pill{padding:4px 12px;border-radius:20px;font-size:11px;font-weight:600;border:1.5px solid var(--border-hover);background:transparent;color:var(--text-dark);cursor:pointer;transition:all .15s;}
 .dt-cat-pill.active{background:var(--gold);color:#fff;border-color:var(--gold);font-weight:700;}
@@ -1040,7 +1100,7 @@ body{ padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inse
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;">
           <div>
-            <div style="display:flex;align-items:center;gap:8px;padding:10px 14px;background:#e8f8f0;border:1px solid rgba(46,158,110,.25);border-radius:10px;margin-bottom:12px;">
+            <div style="display:flex;align-items:center;gap:8px;padding:10px 14px;background:#e8f8f0;border:1px solid rgba(46,158,110,.25);border-radius:var(--radius-sm);margin-bottom:12px;">
               <span style="font-size:18px;">✅</span>
               <div><div style="font-size:12px;font-weight:700;color:var(--green);text-transform:uppercase;letter-spacing:.07em;">Authorized</div><div style="font-size:11px;color:var(--text-mid);">Decisions you can make independently</div></div>
             </div>
@@ -1050,7 +1110,7 @@ body{ padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inse
             <div class="dr-item" style="border-left:3px solid var(--green);"><div class="dr-area" style="margin-bottom:4px;">Use of Approved Tools</div><div class="dr-desc">You may freely use tools already listed in your Credentials vault without asking.</div></div>
           </div>
           <div>
-            <div style="display:flex;align-items:center;gap:8px;padding:10px 14px;background:#fff8e8;border:1px solid rgba(217,119,6,.25);border-radius:10px;margin-bottom:12px;">
+            <div style="display:flex;align-items:center;gap:8px;padding:10px 14px;background:#fff8e8;border:1px solid rgba(217,119,6,.25);border-radius:var(--radius-sm);margin-bottom:12px;">
               <span style="font-size:18px;">⚠️</span>
               <div><div style="font-size:12px;font-weight:700;color:var(--orange);text-transform:uppercase;letter-spacing:.07em;">Needs Approval</div><div style="font-size:11px;color:var(--text-mid);">Must be cleared with your manager first</div></div>
             </div>
@@ -1060,7 +1120,7 @@ body{ padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inse
             <div class="dr-item" style="border-left:3px solid var(--orange);"><div class="dr-area" style="margin-bottom:4px;">Scope Expansion</div><div class="dr-desc">If a client requests work beyond the original scope, flag it — do not begin without approval.</div></div>
           </div>
           <div>
-            <div style="display:flex;align-items:center;gap:8px;padding:10px 14px;background:#fde8e8;border:1px solid rgba(224,85,85,.25);border-radius:10px;margin-bottom:12px;">
+            <div style="display:flex;align-items:center;gap:8px;padding:10px 14px;background:#fde8e8;border:1px solid rgba(224,85,85,.25);border-radius:var(--radius-sm);margin-bottom:12px;">
               <span style="font-size:18px;">🚫</span>
               <div><div style="font-size:12px;font-weight:700;color:var(--red);text-transform:uppercase;letter-spacing:.07em;">Not Permitted</div><div style="font-size:11px;color:var(--text-mid);">Outside your decision authority entirely</div></div>
             </div>
@@ -1132,19 +1192,19 @@ body{ padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inse
           <div style="font-size:13px;color:var(--text-light);margin-bottom:20px;">Your sick &amp; vacation balance, and a request form for admin review.</div>
 
           <!-- My Balance — derived live from the permanent time-off ledger, view only -->
-          <div style="background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px;margin-bottom:20px;">
+          <div style="background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:20px;margin-bottom:20px;">
             <div style="font-size:14px;font-weight:800;color:var(--text-dark);margin-bottom:14px;">My Balance</div>
             <div id="myTimeOffBalance"></div>
           </div>
 
           <!-- My Time Off History — entries logged by an admin, permanent, view only -->
-          <div style="background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px;margin-bottom:20px;">
+          <div style="background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:20px;margin-bottom:20px;">
             <div style="font-size:14px;font-weight:800;color:var(--text-dark);margin-bottom:14px;">My Time Off History</div>
             <div id="myTimeOffLedgerList"><div style="font-size:13px;color:var(--text-light);">No time off logged yet.</div></div>
           </div>
 
           <!-- My Request History -->
-          <div style="background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px;margin-bottom:20px;">
+          <div style="background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:20px;margin-bottom:20px;">
             <div style="font-size:14px;font-weight:800;color:var(--text-dark);margin-bottom:14px;">Submit New Request</div>
             <div class="form-row">
               <div class="form-group"><label class="form-label">Start Date *</label><input class="form-input" type="date" id="to-start"></div>
@@ -1169,7 +1229,7 @@ body{ padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inse
           </div>
 
           <!-- My Requests History -->
-          <div style="background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px;">
+          <div style="background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:20px;">
             <div style="font-size:14px;font-weight:800;color:var(--text-dark);margin-bottom:14px;">My Requests</div>
             <div id="myTimeOffList"><div style="font-size:13px;color:var(--text-light);">No requests submitted yet.</div></div>
           </div>
@@ -2863,8 +2923,22 @@ function setDtView(v){
   renderDailyTasks();
 }
 
-function _dtStatusColor(status){
-  return status==='Done' ? 'var(--green,#2e9e6e)' : status==='Blocked' ? 'var(--red,#c94a4a)' : status==='In progress' ? '#d9822b' : 'var(--text-light)';
+// ── Canonical status→color (Phase 1 item #1, design-token pack) ──
+// Not started=blue · In progress=gold · Done=green · Overdue=red ·
+// Blocked=amber (this file's tasks have no "In review" status — that
+// bucket is services-only, see SERVICE_STATUSES below). Overdue is a
+// DERIVED state (dueDate < today && not Done), checked here via the same
+// _dtIsOverdue() every other overdue display in this file already uses,
+// so a task's color can never disagree with whether My Tasks' own
+// overdue flag would show on it. Takes the whole task object (not just
+// its status string) for exactly this reason — every call site already
+// has it in scope.
+function _dtStatusColor(t){
+  if(t.status==='Done') return 'var(--green)';
+  if(t.status==='Blocked') return 'var(--amber)';
+  if(_dtIsOverdue(t)) return 'var(--red)';
+  if(t.status==='In progress') return 'var(--gold)';
+  return 'var(--blue)';
 }
 
 function renderDailyTasks(){
@@ -2964,7 +3038,7 @@ function _renderDtListTable(tasks){
           ${t.clientName?`<span class="dt-client-text">${escHtmlUser(t.clientName)}</span>`:''}
         </div>
         <div onclick="event.stopPropagation()">
-          <select class="dt-status-select" style="color:${_dtStatusColor(t.status)};" onchange="_dtChangeStatus('${t.id}', this.value, this)">
+          <select class="dt-status-select" style="color:${_dtStatusColor(t)};" onchange="_dtChangeStatus('${t.id}', this.value, this)">
             ${DT_STATUS_OPTIONS.map(s=>`<option value="${s}" ${s===(t.status||'Not started')?'selected':''}>${s}</option>`).join('')}
           </select>
         </div>
@@ -4086,7 +4160,7 @@ function _showStatusPromptModal(uid){
   const ov=document.createElement('div'); ov.id='statusPromptOverlay';
   ov.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;';
   const card=document.createElement('div');
-  card.style.cssText='background:#fff;max-width:440px;width:100%;border-radius:14px;padding:26px 24px;box-shadow:0 18px 50px rgba(0,0,0,.3);';
+  card.style.cssText='background:#fff;max-width:440px;width:100%;border-radius:var(--r);padding:26px 24px;box-shadow:0 18px 50px rgba(0,0,0,.3);';
   card.innerHTML='<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;"><span style="font-size:24px;line-height:1;flex:none;">📋</span><span style="font-size:18px;font-weight:700;color:#1f2937;">Please update your service statuses</span></div>'
     +'<div style="font-size:14px;color:#475569;line-height:1.55;margin-bottom:20px;">Hi '+esc(first)+' — please take a moment to review your assigned services and set each one to its correct status (Not started, In progress, Done, or Stuck). Keeping these current helps the whole team see where things really stand. Thank you!</div>'
     +'<div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;">'
@@ -4528,7 +4602,7 @@ function renderMyServiceSchedule(){
       const days = s.due ? Math.ceil((new Date(s.due) - new Date(todayStr))/86400000) : null;
       const daysLabel = days===null ? '' : days < 0 ? `${Math.abs(days)}d overdue` : days===0 ? 'Due today' : `in ${days}d`;
       const lastStr = s.lastDone ? 'Last: '+new Date(s.lastDone+'T00:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'}) : '';
-      return `<div style="display:flex;align-items:center;gap:10px;padding:9px 14px;background:var(--card);border:1px solid var(--border);border-radius:10px;margin-bottom:6px;flex-wrap:wrap;">
+      return `<div style="display:flex;align-items:center;gap:10px;padding:9px 14px;background:var(--card);border:1px solid var(--border);border-radius:var(--radius-sm);margin-bottom:6px;flex-wrap:wrap;">
         <div style="width:8px;height:8px;border-radius:50%;background:${s.clientColor||'#2E5DA6'};flex-shrink:0;"></div>
         <div style="flex:1;min-width:140px;">
           <div style="font-size:12px;font-weight:700;color:var(--text-dark);">${s.name}</div>
@@ -4683,7 +4757,7 @@ function _cdRenderGrid(list){
     return `<div class="card" style="padding:16px 18px;cursor:pointer;border-left:4px solid ${inactive ? 'var(--cool-grey)' : 'var(--text-dark)'};${inactive ? 'opacity:.6;' : ''}" onclick="openTrackerTo('${c.id}')" title="Open ${escHtmlUser(c.name || '')} in the Tracker">
       <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:6px;">
         <div style="font-size:14px;font-weight:700;color:var(--text-dark);">${escHtmlUser(c.name || '(unnamed)')}</div>
-        ${inactive ? '<span style="font-size:9px;font-weight:700;color:var(--red);background:rgba(224,85,85,.1);border-radius:10px;padding:2px 8px;text-transform:uppercase;letter-spacing:.05em;white-space:nowrap;">Inactive</span>' : ''}
+        ${inactive ? '<span style="font-size:9px;font-weight:700;color:var(--red);background:rgba(224,85,85,.1);border-radius:var(--radius-sm);padding:2px 8px;text-transform:uppercase;letter-spacing:.05em;white-space:nowrap;">Inactive</span>' : ''}
       </div>
       ${owner ? `<div style="font-size:12px;color:var(--text-mid);margin-bottom:3px;">👤 ${escHtmlUser(owner)}</div>` : ''}
       ${emails ? `<div style="font-size:12px;color:var(--text-mid);margin-bottom:3px;overflow-wrap:anywhere;">✉ ${escHtmlUser(emails)}</div>` : ''}
@@ -4733,11 +4807,11 @@ function renderMyCommissionsUser(){
     const _rlist = _entries.filter(e=>(Number(e.net)||0)!==0).map(e=>{ const rr=_entryRate(e); return rr!==null?rr:_defPct; }).filter(v=>Number.isFinite(v));
     const _rateLabel = !_rlist.length ? (r.commissionPercent!=null?r.commissionPercent+'%':'—') : ([...new Set(_rlist)].length===1 ? [...new Set(_rlist)][0]+'%' : 'mixed');
     const rows = (r.entries||[]).map(e=>{ const rr=_entryRate(e); const rtxt = rr!==null ? ' · '+rr+'%' : ''; return `<div style="display:flex;justify-content:space-between;font-size:12px;padding:4px 0;"><span>${escHtmlUser(e.client||'(unnamed client)')}</span><span>net $${(Number(e.net)||0).toFixed(2)}${rtxt}</span></div>`; }).join('');
-    return `<div style="background:var(--bg);border-radius:10px;padding:14px;margin-bottom:10px;">
+    return `<div style="background:var(--bg);border-radius:var(--radius-sm);padding:14px;margin-bottom:10px;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
         <div>
           <div style="font-size:13px;font-weight:700;color:var(--text-dark);">${r.month}
-            <span style="font-size:9px;font-weight:700;padding:2px 8px;border-radius:10px;background:${bg};color:${color};margin-left:6px;">${(r.status||'pending').replace('_',' ').toUpperCase()}</span>
+            <span style="font-size:9px;font-weight:700;padding:2px 8px;border-radius:var(--radius-sm);background:${bg};color:${color};margin-left:6px;">${(r.status||'pending').replace('_',' ').toUpperCase()}</span>
           </div>
           <div style="font-size:11px;color:var(--text-light);">Rate ${_rateLabel} · Month net $${monthNet.toFixed(2)}${r.payoutDate?' · Payout '+r.payoutDate:''}</div>
         </div>
@@ -4913,19 +4987,24 @@ function userMarkServiceDone(clientId, svcId){
 // service: server-side this authorizes identically to any other write on a
 // service already assigned to the caller (checkMemberClientWrite is
 // whole-service, not per-field).
-// color/bg use the app's existing semantic CSS vars (--red/--green/--accent)
-// so a status color can never drift from client.html/index.html's own
-// copies or the rest of the app. --accent (unlike --text/--text-mid) is
-// deliberately NOT overridden by the navy theme (see its comment above),
-// so "In Progress" stays a recognizable blue in either theme, matching how
-// --red/--green already stay stable. Text label always renders alongside
-// the color (never color alone), so this stays readable for color-blind
-// users.
+// color/bg now resolve through the ONE canonical status→color mapping
+// (Phase 1 item #1, design-token pack): Not started=sky/blue · In
+// progress=gold/cream · Stuck→Blocked bucket=amber · Done=green. 'stuck'
+// moved from --red to --amber here specifically — under the old ad-hoc
+// colors it was indistinguishable from an overdue item; the new mapping
+// treats "blocked/stuck" and "overdue" as two different signals on
+// purpose. Kept in sync with index.html's identical copy AND client.html's
+// (hand-duplicated per rule #3 — this file shares no CSS with either),
+// since all three render the SAME service's status and must never show
+// three different colors for it; client.html's own card redesign is a
+// separate item (#3), but this color sync isn't optional the way that
+// redesign is. Text label always renders alongside the color (never
+// color alone), so this stays readable for color-blind users.
 const SERVICE_STATUSES = [
-  { value:'not_started', label:'Not Started', color:'var(--text-light)', bg:'var(--cool-grey)' },
-  { value:'in_progress', label:'In Progress',  color:'var(--accent)',    bg:'var(--bg2)' },
-  { value:'stuck',       label:'Stuck',        color:'var(--red)',       bg:'rgba(224,85,85,.12)' },
-  { value:'done',        label:'Done',         color:'var(--green)',    bg:'rgba(34,160,107,.12)' },
+  { value:'not_started', label:'Not Started', color:'var(--blue)',    bg:'var(--sky)' },
+  { value:'in_progress', label:'In Progress',  color:'var(--gold-d)', bg:'var(--cream)' },
+  { value:'stuck',       label:'Stuck',        color:'var(--amber)',  bg:'var(--amber-t)' },
+  { value:'done',        label:'Done',         color:'var(--green)',  bg:'var(--green-t)' },
 ];
 function _svcStatusMeta(value){ return SERVICE_STATUSES.find(s=>s.value===value)||SERVICE_STATUSES[0]; }
 function _svcStatus(svc){ return svc?.workStatus || 'not_started'; }
@@ -5935,7 +6014,7 @@ function renderHomeDashboard(){
     const dayLabels = ['Mon','Tue','Wed','Thu','Fri'];
     stripEl.innerHTML = weekdayDates.map((d,i)=>{
       const dayTasks = tasks.filter(t=>t.dueDate===d);
-      const chips = dayTasks.slice(0,4).map(t=>`<div class="dash-chip" style="background:${_dtStatusColor(t.status)}" title="${escHtmlUser(t.subject||'(untitled task)')} — ${escHtmlUser(t.status||'Not started')}" onclick="_dashOpenTask('${t.id}')">${escHtmlUser((t.subject||'(untitled)').slice(0,14))}</div>`).join('');
+      const chips = dayTasks.slice(0,4).map(t=>`<div class="dash-chip" style="background:${_dtStatusColor(t)}" title="${escHtmlUser(t.subject||'(untitled task)')} — ${escHtmlUser(t.status||'Not started')}" onclick="_dashOpenTask('${t.id}')">${escHtmlUser((t.subject||'(untitled)').slice(0,14))}</div>`).join('');
       const more = dayTasks.length>4 ? `<div style="font-size:10px;color:var(--text-light);margin-top:4px;">+${dayTasks.length-4} more</div>` : '';
       return `<div class="dash-week-day"><div class="dash-week-day-label">${dayLabels[i]} ${d.slice(5)}</div>${chips||'<div style="font-size:10.5px;color:var(--text-light);margin-top:8px;">—</div>'}${more}</div>`;
     }).join('');
@@ -5950,7 +6029,7 @@ function renderHomeDashboard(){
     const sorted = _dtSortActiveTasks(open).slice(0,8);
     listEl.innerHTML = (sorted.length ? sorted.map(t=>`
       <div class="dash-upnext-item" onclick="_dashOpenTask('${t.id}')">
-        <span class="dash-tile-dot" style="background:${_dtStatusColor(t.status)}"></span>
+        <span class="dash-tile-dot" style="background:${_dtStatusColor(t)}"></span>
         <div style="flex:1;min-width:0;">
           <div style="font-size:13px;font-weight:600;color:var(--text-dark);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtmlUser(t.subject||'(untitled task)')}</div>
           <div style="font-size:11px;color:var(--text-light);">${escHtmlUser(t.clientName||'—')} · Due ${t.dueDate||'—'}</div>
@@ -5966,7 +6045,7 @@ function renderHomeDashboard(){
     const next3 = _dtSortActiveTasks(open.filter(t=>t.dueDate)).slice(0,3);
     upnextEl.innerHTML = next3.length ? next3.map(t=>`
       <div class="dash-upnext-item" onclick="_dashOpenTask('${t.id}')">
-        <span class="dash-tile-dot" style="background:${_dtStatusColor(t.status)}"></span>
+        <span class="dash-tile-dot" style="background:${_dtStatusColor(t)}"></span>
         <div style="flex:1;min-width:0;">
           <div style="font-size:13px;font-weight:600;color:var(--text-dark);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtmlUser(t.subject||'(untitled task)')}</div>
           <div style="font-size:11px;color:var(--text-light);">Due ${t.dueDate}</div>
@@ -6325,11 +6404,11 @@ function renderMyTimeOffLedger(){
       : '';
     balBox.innerHTML = `
       <div style="display:flex;gap:14px;flex-wrap:wrap;">
-        <div style="flex:1;min-width:140px;padding:14px;border:1px solid var(--border);border-radius:10px;text-align:center;">
+        <div style="flex:1;min-width:140px;padding:14px;border:1px solid var(--border);border-radius:var(--radius-sm);text-align:center;">
           <div style="font-size:24px;font-weight:800;color:var(--text-dark);">${bal.sick.remaining}/${bal.sick.entitlement}</div>
           <div style="font-size:11px;font-weight:700;color:var(--text-light);text-transform:uppercase;letter-spacing:.06em;margin-top:4px;">🤒 Sick Days Remaining</div>
         </div>
-        <div style="flex:1;min-width:140px;padding:14px;border:1px solid var(--border);border-radius:10px;text-align:center;">
+        <div style="flex:1;min-width:140px;padding:14px;border:1px solid var(--border);border-radius:var(--radius-sm);text-align:center;">
           <div style="font-size:24px;font-weight:800;color:var(--text-dark);">${bal.vacation.remaining}/${bal.vacation.entitlement}</div>
           <div style="font-size:11px;font-weight:700;color:var(--text-light);text-transform:uppercase;letter-spacing:.06em;margin-top:4px;">🏖 Vacation Days Remaining</div>
         </div>
@@ -6348,7 +6427,7 @@ function renderMyTimeOffLedger(){
       const year = new Date().getFullYear();
       const todayStr = new Date().toISOString().slice(0,10);
       const holidays = usHolidaysForYear(year);
-      return `<div style="padding:12px 14px;margin-bottom:10px;border:1px solid var(--border);border-radius:10px;background:var(--bg);">
+      return `<div style="padding:12px 14px;margin-bottom:10px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg);">
         <div style="font-size:12px;font-weight:700;color:var(--text-dark);margin-bottom:6px;">${year} US Paid Holidays <span style="font-weight:400;color:var(--text-light);">(computed — not deducted from the balance above)</span></div>
         ${holidays.map(h=>`<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px;padding:4px 0;${h.date<todayStr?'opacity:.55;':''}">
           <span style="color:var(--text-dark);">🎉 ${escHtmlUser(h.name)}</span>
@@ -6369,7 +6448,7 @@ function renderMyTimeOffLedger(){
             : `${e.startDate} → ${e.endDate} (${e.days} day(s))`;
         return `<div style="padding:12px 0;border-bottom:1px solid var(--border);">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
-            <span style="font-size:11px;font-weight:700;padding:3px 10px;border-radius:10px;background:${typeBg};color:${typeColor};">${(e.type||'').toUpperCase()}</span>
+            <span style="font-size:11px;font-weight:700;padding:3px 10px;border-radius:var(--radius-sm);background:${typeBg};color:${typeColor};">${(e.type||'').toUpperCase()}</span>
             <div style="font-size:11px;color:var(--text-light);">Logged by ${escHtmlUser(e.loggedBy||'Admin')}</div>
           </div>
           <div style="font-size:13px;color:var(--text-dark);font-weight:600;margin-top:4px;">${dateLabel}</div>
@@ -6465,7 +6544,7 @@ function renderMyTimeOff(){
     return `<div style="padding:12px 0;border-bottom:1px solid var(--border);">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
         <div style="font-size:13px;font-weight:700;color:var(--text-dark);">${escHtmlUser(r.type)} · ${r.startDate}${r.endDate!==r.startDate?' → '+r.endDate:''} (${r.days} day${r.days!==1?'s':''})</div>
-        <span style="font-size:11px;font-weight:700;padding:3px 10px;border-radius:10px;background:${statusBg};color:${statusColor};">${(r.status||'pending').toUpperCase()}</span>
+        <span style="font-size:11px;font-weight:700;padding:3px 10px;border-radius:var(--radius-sm);background:${statusBg};color:${statusColor};">${(r.status||'pending').toUpperCase()}</span>
       </div>
       ${r.reason?`<div style="font-size:12px;color:var(--text-mid);">${escHtmlUser(r.reason)}</div>`:''}
       ${r.adminNote?`<div style="font-size:11px;color:var(--text-light);margin-top:2px;font-style:italic;">Admin: ${escHtmlUser(r.adminNote)}</div>`:''}
