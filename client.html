@@ -253,14 +253,18 @@ body{ padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inse
 .view-only-pill svg{flex-shrink:0;}
 
 /* ── CLIENT GRID ── */
-.client-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px;grid-auto-flow:dense;}
-.client-card{background:var(--card);border:0.5px solid var(--border);border-radius:12px;overflow:hidden;cursor:pointer;transition:box-shadow .18s,transform .15s;position:relative;}
-.client-card:hover{box-shadow:0 6px 24px rgba(0,0,0,.10);transform:translateY(-2px);}
+/* Widened from 320px (Phase 3 item #3 redesign — the new "client operating
+   manual" card below has far more content than the old compact progress
+   card: quick-stats row, services mini-list, chain of command, tools &
+   access, and the not-permitted chips all need real room). */
+.client-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:14px;grid-auto-flow:dense;}
+.client-card{background:var(--card);border:0.5px solid var(--border);border-radius:var(--r);overflow:hidden;cursor:pointer;transition:box-shadow .18s,transform .15s;position:relative;}
+.client-card:hover{box-shadow:var(--sh-md);transform:translateY(-2px);}
 .client-card.inactive-card{opacity:.62;}
 .client-stripe{height:4px;}
 .client-card-head{padding:14px 14px 9px;display:flex;align-items:flex-start;gap:11px;}
-.client-avatar{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:800;color:#fff;flex-shrink:0;overflow:hidden;}
-.client-avatar img{width:100%;height:100%;object-fit:cover;border-radius:12px;}
+.client-avatar{width:44px;height:44px;border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:800;color:#fff;flex-shrink:0;overflow:hidden;}
+.client-avatar img{width:100%;height:100%;object-fit:cover;border-radius:var(--radius-sm);}
 .client-code{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--text-light);background:var(--bg2);padding:1px 6px;border-radius:4px;margin-left:5px;}
 .client-card-body{padding:0 14px 13px;}
 .progress-bar-wrap{background:var(--bg2);border-radius:20px;height:6px;margin:7px 0 3px;}
@@ -269,6 +273,36 @@ body{ padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inse
 .service-tag-monthly{background:rgba(147,51,234,.07);color:#9333ea;border-color:rgba(147,51,234,.2);}
 .service-tag-yearly{background:rgba(8,145,178,.07);color:#0891b2;border-color:rgba(8,145,178,.2);}
 .service-tag-one-time{background:rgba(250,194,49,.10);color:#b07900;border-color:rgba(250,194,49,.25);}
+
+/* ── "Client operating manual" card sections (Phase 3 item #3 redesign) ──
+   Each named block from the build spec gets its own .tc-section (a plain
+   bordered-top strip — cheap, predictable stacking, no per-section
+   component needed). Read-only: nothing in here writes anything, same
+   data this card/the detail panel already load. */
+.tc-section{padding:9px 14px;border-top:1px solid var(--border);}
+.tc-section-label{font-size:9px;font-weight:700;color:var(--text-light);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;}
+.tc-quickstats{display:flex;gap:8px;}
+.tc-stat{flex:1;text-align:center;background:var(--bg);border-radius:var(--radius-sm);padding:6px 4px;min-width:0;}
+.tc-stat-val{font-size:13px;font-weight:800;color:var(--text-dark);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.tc-stat-label{font-size:8px;color:var(--text-light);text-transform:uppercase;letter-spacing:.03em;margin-top:2px;}
+.tc-svc-row{display:flex;align-items:center;gap:6px;padding:2.5px 0;font-size:10.5px;}
+.tc-svc-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-dark);}
+.tc-svc-due{color:var(--text-light);font-size:9.5px;flex-shrink:0;white-space:nowrap;}
+.tc-coc-row{display:flex;align-items:center;gap:7px;font-size:10px;padding:2px 0;color:var(--text-dark);}
+.tc-coc-icon{width:16px;height:16px;border-radius:50%;background:var(--text-dark);color:#fff;display:flex;align-items:center;justify-content:center;font-size:8px;flex-shrink:0;}
+.tc-chip-row{display:flex;flex-wrap:wrap;gap:5px;}
+.tc-chip{font-size:9px;font-weight:700;padding:2px 8px;border-radius:20px;white-space:nowrap;}
+.tc-chip-configured{background:var(--green-t);color:var(--green);}
+.tc-chip-notset{background:var(--bg2);color:var(--text-light);}
+.tc-chip-notpermitted{background:var(--red-t);color:var(--red);cursor:help;}
+.tc-footer{display:flex;align-items:center;justify-content:flex-end;padding:10px 14px;border-top:1px solid var(--border);background:var(--bg);}
+/* Same minimal dot shape as index.html/user.html's own .status-dot (added
+   there in Phase 1 item #1) — just the shape, not the rest of that item's
+   .st-* color-class system, which this file doesn't need: the services
+   mini-list above colors each dot directly from _svcStatusMeta(s).color,
+   the same real per-service color this file's status dropdown already
+   uses everywhere else. */
+.status-dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex-shrink:0;}
 
 /* ── CLIENT DETAIL PANEL ── */
 #client-detail-panel{display:none;margin-top:20px;grid-column:1/-1;}
@@ -1537,6 +1571,32 @@ const ICON_CHECKLIST = '<svg width="12" height="12" viewBox="0 0 24 24" fill="no
 // whose checkbox-with-checkmark glyph was easily confused with ICON_CHECK
 // (Mark Done) at this small size.
 const ICON_ADD = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>';
+
+// ── Tracker client card redesign (Phase 3 item #3) — static, company-wide
+// content, NOT a per-client field. Traced before guessing (rule #7):
+// ops_clients has no chain-of-command field anywhere (the full saveClient()
+// payload was read end to end) and no per-client "not permitted" rule set
+// either — both are company-wide policy that already exists exactly ONCE
+// in the app, not per client: the Chain of Command shown on user.html's
+// Operations page (Billing/Payments, Daily Ops, Urgent Issues) and the
+// "Not Permitted" column of user.html's Decision Rights page. Copied
+// verbatim from those two real, live sources (owner confirmed showing the
+// same content on every card is correct, rather than fabricating a
+// per-client version or omitting the section) — if either source page's
+// wording ever changes, update here too (no live connection between them,
+// by design — this card doesn't read from user.html, it has its own copy,
+// same as every other cross-file concept in this app, rule #3).
+const TC_CHAIN_OF_COMMAND = [
+  { icon:'💲', role:'Billing / Payments', name:'Jacob Joslin' },
+  { icon:'👥', role:'Daily Ops', name:'Sarah Samy' },
+  { icon:'⚡', role:'Urgent Issues', name:'David Joslin', urgent:true },
+];
+const TC_NOT_PERMITTED = [
+  { label:'Direct Client Communication', desc:'All client contact must go through the account manager unless explicitly delegated in writing.' },
+  { label:'Purchasing Software or Subscriptions', desc:'No tool, plugin, or subscription may be purchased on behalf of WebLight Media independently.' },
+  { label:'Sharing Client Files Externally', desc:'No client assets, files, or data may be shared outside the assigned bundle folder under any circumstances.' },
+  { label:'Pricing or Contract Decisions', desc:'Quoting prices, negotiating terms, or modifying a client agreement is outside this role’s authority.' },
+];
 
 ;
 'use strict';
@@ -3497,6 +3557,29 @@ let _activeClientId=null;
 // Reset to 'overview' only on a deliberate fresh open (openClientDetail).
 let _activeDetailTab='overview';
 
+// Quick-stats "next due" — the min due date among a client's active
+// services (franchise locations included via _allClientServices(), the
+// same inclusive source renderOverview()'s own Service Alerts list already
+// uses) that aren't already done this cycle. A service that's done-this-
+// cycle isn't "next up" — its due date only matters again once the next
+// cycle rolls it forward (_svcIsDoneThisCycle, the same predicate
+// _svcDueStatus() itself already uses for the identical reason).
+function _tcNextDue(c){
+  const t=today();
+  const dues=_allClientServices(c).filter(s=>s.due && !_svcIsDoneThisCycle(s,t)).map(s=>s.due);
+  return dues.length ? dues.sort()[0] : null;
+}
+// Tools & access — the only real per-client "tool/platform" fields that
+// exist on ops_clients (traced via saveClient()'s own payload, rule #7) —
+// Website/Platform/Registrar/Hosting Provider. No per-client credential
+// vault exists anywhere in this app; this is the honest, complete list.
+const TC_TOOL_FIELDS = [
+  { key:'website', label:'Website' },
+  { key:'sitePlatform', label:'Platform' },
+  { key:'registrar', label:'Registrar' },
+  { key:'hostingProvider', label:'Hosting' },
+];
+
 function renderClientGrid(list){
   // No explicit list — a bare re-render (background poll, visibilitychange,
   // or any future call site that forgets) must never silently show every
@@ -3530,23 +3613,40 @@ function renderClientGrid(list){
   }
   list.forEach(c=>{
     const allProj=(c.projects||[]).filter(p=>!p.isRecurringService);
-    const totalPct=allProj.length?Math.round(allProj.reduce((s,p)=>s+(p.progress||0),0)/allProj.length):0;
     const init=(c.name||'?').split(' ').map(w=>w[0]).join('').substring(0,2).toUpperCase();
     const logoHtml=c.logo
       ?`<img src="${escHtmlClient(c.logo)}" onerror="this.style.display='none';this.nextSibling.style.display='flex';" style="width:100%;height:100%;object-fit:cover;border-radius:12px;"><span style="display:none;font-size:16px;font-weight:800;color:#fff;">${escHtmlClient(init)}</span>`
       :`<span style="font-size:16px;font-weight:800;color:#fff;">${escHtmlClient(init)}</span>`;
-    const svcs=(c.services||[]);
-    const svcBadges=svcs.slice(0,3).map(s=>`<span class="service-tag service-tag-${s.freq}">${escHtmlClient(s.name)}</span>`).join('');
-    const svcMore=svcs.length>3?`<span style="font-size:9px;color:var(--text-light);">+${svcs.length-3} more</span>`:'';
     const ongoingCount=allProj.filter(p=>p.status!=='completed').length;
 
-    // Per-client services progress (retired Progress Reports tab — see PR
-    // that removed renderReports()). Reuses the same _svcCycleStats() the
-    // client-detail header and Overview stat cards already compute from,
-    // so this card, the detail panel, and Overview can never disagree on
-    // what "done" or "overdue" means for a service.
-    const cycle=_svcCycleStats(c);
-    const svcPct=cycle.activeTotal?Math.round(cycle.activeDone/cycle.activeTotal*100):null;
+    // Quick-stats + services mini-list (Phase 3 item #3 redesign) — both
+    // read from _allClientServices(c) (franchise locations included), the
+    // same inclusive source renderOverview()'s own Service Alerts list
+    // already uses for this same client, so this card's own headline count
+    // can never disagree with what the detail panel shows for it. Sorted
+    // soonest-due-first (a dateless service sorts last via the 'zzz'
+    // fallback) — this is an "operating manual," action-oriented by design.
+    const allSvcs=_allClientServices(c);
+    const svcRows=[...allSvcs].sort((a,b)=>(a.due||'zzz').localeCompare(b.due||'zzz'));
+    const nextDue=_tcNextDue(c);
+    const svcListHtml=svcRows.slice(0,4).map(s=>{
+      const meta=_svcStatusMeta(_svcStatus(s));
+      return `<div class="tc-svc-row"><span class="status-dot" style="background:${meta.color};"></span><span class="tc-svc-name">${escHtmlClient(s.name||'(unnamed)')}</span><span class="tc-svc-due">${s.due||'—'}</span></div>`;
+    }).join('');
+    const svcListMore=svcRows.length>4?`<div style="font-size:9px;color:var(--text-light);margin-top:2px;">+${svcRows.length-4} more</div>`:'';
+
+    const toolChips=TC_TOOL_FIELDS.map(f=>{
+      const set=!!(c[f.key]||'').toString().trim();
+      return `<span class="tc-chip ${set?'tc-chip-configured':'tc-chip-notset'}">${f.label}: ${set?'✓ Configured':'— Not set'}</span>`;
+    }).join('');
+
+    const cocHtml=TC_CHAIN_OF_COMMAND.map(p=>
+      `<div class="tc-coc-row"><span class="tc-coc-icon"${p.urgent?' style="background:var(--red);"':''}>${p.icon}</span><span style="color:var(--text-light);">${escHtmlClient(p.role)}:</span> <strong>${escHtmlClient(p.name)}</strong></div>`
+    ).join('');
+
+    const notPermittedHtml=TC_NOT_PERMITTED.map(r=>
+      `<span class="tc-chip tc-chip-notpermitted" title="${escHtmlClient(r.desc)}">🚫 ${escHtmlClient(r.label)}</span>`
+    ).join('');
 
     const div=document.createElement('div');
     div.className=`client-card${c.status==='inactive'||c.status==='paused'?' inactive-card':''}`;
@@ -3558,7 +3658,7 @@ function renderClientGrid(list){
         <div class="client-avatar" style="background:${c.color||_hashClientColor(c.name)};">${logoHtml}</div>
         <div style="flex:1;min-width:0;">
           <div style="font-size:13px;font-weight:500;color:var(--text-dark);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${c.pinned?'📌 ':''}${!SESSION.isAdmin&&isEmployeeFavorite(c.id)?'⭐ ':''}${escHtmlClient(c.name)}<span class="client-code">${escHtmlClient(c.code||'')}</span></div>
-          <div style="font-size:10px;color:var(--text-light);margin-top:2px;">${escHtmlClient(c.accountManager||'No manager')} · <span class="chip chip-${c.status||'active'}">${c.status||'active'}</span></div>
+          <div style="font-size:10px;color:var(--text-light);margin-top:2px;">${escHtmlClient(c.accountManager||'No manager')}${c.industry?` · ${escHtmlClient(c.industry)}`:''} · <span class="chip chip-${c.status||'active'}">${c.status||'active'}</span></div>
         </div>
         ${SESSION.isAdmin?`<div style="display:flex;gap:4px;" onclick="event.stopPropagation();">
           <button class="btn btn-xs btn-outline" onclick="togglePinClient('${c.id}')" title="${c.pinned?'Unpin':'Pin to top'}" style="color:${c.pinned?'var(--gold-dark)':''};">${ICON_PIN}</button>
@@ -3570,17 +3670,32 @@ function renderClientGrid(list){
         </div>`}
       </div>
       <div class="client-card-body">
-        <div style="font-size:9px;color:var(--text-light);margin-bottom:5px;">${allProj.length} project(s) · ${ongoingCount} ongoing · Started ${c.start||'—'}</div>
-        <div class="progress-bar-wrap"><div class="progress-bar-fill" style="width:${totalPct}%;background:${c.color||_hashClientColor(c.name)};"></div></div>
-        <div style="display:flex;justify-content:space-between;font-size:9px;color:var(--text-light);margin-bottom:7px;">
-          <span>Overall progress</span><span style="font-weight:800;color:var(--text-dark);">${totalPct}%</span>
+        <div style="font-size:9px;color:var(--text-light);margin-bottom:9px;">${allProj.length} project(s) · ${ongoingCount} ongoing · Started ${c.start||'—'}</div>
+        <div class="tc-quickstats">
+          <div class="tc-stat"><div class="tc-stat-val">${allSvcs.length}</div><div class="tc-stat-label">Active svcs</div></div>
+          <div class="tc-stat"><div class="tc-stat-val">${nextDue||'—'}</div><div class="tc-stat-label">Next due</div></div>
+          <div class="tc-stat"><div class="tc-stat-val">—</div><div class="tc-stat-label">On-time</div></div>
         </div>
-        ${svcPct===null?'':`
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:9px;color:var(--text-light);margin-bottom:7px;padding-top:6px;border-top:1px dashed var(--border);">
-          <span>Services: <strong style="color:var(--text-dark);">${cycle.activeDone}/${cycle.activeTotal}</strong> done (<strong style="color:var(--text-dark);">${svcPct}%</strong>)</span>
-          ${cycle.activeOverdue?`<span style="font-weight:800;color:#e05555;white-space:nowrap;">${cycle.activeOverdue} overdue</span>`:''}
-        </div>`}
-        <div style="line-height:1.9;">${svcBadges}${svcMore}</div>
+      </div>
+      <div class="tc-section">
+        <div class="tc-section-label">Services</div>
+        ${svcListHtml||'<div style="font-size:10.5px;color:var(--text-light);">No active services.</div>'}
+        ${svcListMore}
+      </div>
+      <div class="tc-section">
+        <div class="tc-section-label">Chain of Command</div>
+        ${cocHtml}
+      </div>
+      <div class="tc-section">
+        <div class="tc-section-label">Tools &amp; Access</div>
+        <div class="tc-chip-row">${toolChips}</div>
+      </div>
+      <div class="tc-section">
+        <div class="tc-section-label">Not Permitted</div>
+        <div class="tc-chip-row">${notPermittedHtml}</div>
+      </div>
+      <div class="tc-footer">
+        <button class="btn btn-xs btn-outline" onclick="event.stopPropagation();openClientDetail('${c.id}', this.closest('.client-card'));">Open →</button>
       </div>`;
     grid.appendChild(div);
   });
