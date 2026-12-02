@@ -13064,6 +13064,298 @@ recipient's button actually resolving to `/admin` in a real inbox) — no
 live Resend/email-sending access exists in this environment to do that —
 flagging this explicitly rather than silently treating it as covered.
 
+**Monthly "email Hydro Pure for the review-requests list" reminder
+(2026-12-01 — held for preview approval; new `api/cron-hydropure-review-
+reminder.js` + a small addition to `lib/resendClient.js`; no migration;
+flagged per rule #13 BEFORE merge as a brand-new automated write path).**
+
+The monthly email to Hydro Pure requesting that month's review-requests
+list kept slipping — no one owned the follow-up. Fix: a standing
+automatic reminder cron, not a process change.
+
+**Both of the ticket's own explicit "confirm, don't assume" points were
+asked rather than guessed (rule #7)**, via `AskUserQuestion`, before any
+code was written: (1) "Shireen" in the original request — confirmed to
+mean Sherine Amin, the only Sherine anywhere in this codebase's roster/
+org-chart references; (2) whether the reminder should gate on Hydro Pure
+being an active client (the ticket's own stated optional suggestion) —
+confirmed yes.
+
+**Schedule**: a direct `vercel.json` cron entry, `"0 12 1 * *"` (12:00
+UTC on the 1st — roughly 7-8am America/New_York depending on DST).
+Deliberately simpler than `cron-backlinks-reminder.js`'s hourly-poll +
+in-handler `localPartsInTz()` gate pattern — that shape exists there
+specifically to support its own 3-day repeat/escalation state machine,
+which this reminder has no need of (it's a single once-a-month nudge,
+not a forced check-in loop); a direct monthly `vercel.json` schedule with
+no additional in-handler day/hour gate is the correct, simpler fit, and
+avoids any `vercel.json`/handler lockstep risk entirely (CLAUDE.md's
+own "Cron / `utcHour` lockstep" lesson has nothing to drift out of sync
+with here, since there's no second gate). **Idempotency**: one
+`ops_settings` row per UTC calendar month
+(`hydroPureReminderSent:<YYYY-MM>`) — written only after a successful
+send (or an explicit skip-for-inactive-client), so a repeat invocation
+the same month (a platform retry, a redeploy) finds the row and is a
+clean no-op; this is the same race-tolerance level every other cron in
+this codebase already accepts (one invocation per scheduled tick, not
+truly concurrent).
+
+**Recipient resolution — identity-based, never a hardcoded email**: the
+ticket gave two ids to resolve by (`adm_david_joslin` for David Joslin,
+`sherine` for Sherine Amin) sourced, by the ticket's own wording, from
+the live roster — but investigation found `adm_david_joslin` traces back
+to `_seedMissingAdmins()`, one of this file's own documented, long-
+disabled seed gremlins (CLAUDE.md's gremlin list) — its id may or may not
+match whatever row actually exists live today. Rather than trust the
+given id as the sole resolution path (or silently second-guess it),
+`resolveTarget()` (exported for direct testing) tries the given id FIRST
+across both `ops_admins` and `ops_users` combined, then falls back to an
+exact, case-insensitive, UNIQUE full-name match across both tables —
+same "id first, name fallback, ambiguous-never-guessed" discipline
+`api/ops-sync.js`'s `getApprovedLeaveIdSet` name-fallback already
+established for exactly this class of risk (a stale/wrong id must not
+silently drop a real recipient, and a genuinely ambiguous name must
+never be guessed at either). Verified directly with a fixture where
+David's real row sits under a DIFFERENTLY-named id (`'david'`, not
+`adm_david_joslin`) — the name fallback resolves him correctly anyway.
+An unresolvable target (found under neither its id nor a unique name
+match) is skipped with a logged warning, never fatal to the OTHER
+recipients — verified: Sherine absent from the roster entirely still
+lets Sarah and David receive their reminder. Sarah Samy is deliberately
+NOT resolved via any roster lookup — she is the primary-admin sentinel,
+confirmed (by direct reading, same as every prior PR touching this)
+to have no `ops_admins` row of her own anywhere in this codebase —
+addressed via the same fixed `SARAH_EMAIL` constant
+`cron-backlinks-reminder.js` already uses for identically this reason.
+
+**Real gap caught and closed before it could silently break this
+feature, the same class of bug the 2026-09-28 David-email-suppression
+audit and the 2026-11-16 `backlinksReminder` allowlist addition both
+already found**: David Joslin IS the same person as `lib/resendClient.js`'s
+`DAVID_EMAIL` constant (the CEO — confirmed via the org chart's own
+`'david'`/`'CEO & Founder'` entry in `index.html`). Without adding this
+feature's own `'hydroPureReminder'` type to `DAVID_EMAIL_ALLOWED_TYPES`,
+his real, correctly-resolved email would have been silently no-op'd by
+that exact suppression guard the instant this shipped — added
+alongside this feature, in the same change, not as an afterthought;
+verified both that the new type now passes through for him and that an
+unrelated type is still correctly suppressed (regression, proving this
+isn't just "always true" now).
+
+**Delivery**: one email is sent PER recipient (not a single combined
+batch), per the ticket's own explicit choice ("so each link is
+role-correct") — each with its own `portalLinkForRole()` call (PR #520)
+for that recipient's real, resolved role: Sarah's and David's (both
+admins) buttons open `/admin`; Sherine's (a member) opens `/user`.
+Subject and body are the ticket's own literal wording, sent via the
+existing `buildEmailHtml()`/`sendResendEmail()` pair every other
+notification in this codebase already uses — nothing new on the
+template/transport side. The already-shipped inactive-user-email guard
+inside `sendResendEmail()` (2026-10-15) applies completely unchanged —
+all three recipients are active, so nothing new was needed there.
+
+**Active-client gate** (confirmed with the user, not assumed — see
+above): Hydro Pure is looked up in `ops_clients` by name, case-
+insensitive, via `.ilike('data->>name', 'Hydro Pure')` (no wildcard
+characters, so this is a plain case-insensitive equality check, not a
+substring match) — cheaper than reading the whole table and filtering
+in JS, and precise enough for a single well-known client name. Found
+AND not literally `status==='active'` skips the ENTIRE reminder for
+that month (recorded in the same `ops_settings` row with
+`skipped:true` and a reason, not treated as an error) — the nudge
+stops automatically the moment the account is deactivated, exactly as
+asked. Every OTHER outcome fails OPEN instead (still sends, with a
+logged warning, never silently suppressed): not found at all (0
+matches — could mean the client was renamed, or a transient read
+hiccup; guessing which is wrong per rule #7, so this degrades to "send
+anyway, flag it"), ambiguous (2+ clients sharing that exact name — never
+guessed which one is the real Hydro Pure), or the lookup query itself
+throwing/erroring. This fail-open design mirrors the exact same
+philosophy `getApprovedLeaveIdSet` and `getRosterStatusMap()` both
+already use elsewhere in this codebase for a suppression-style guard: a
+guard whose only job is to STOP something must never be allowed to
+silently stop it for an unrelated, unverifiable reason — it should only
+ever risk under-suppressing (one extra email some month), never
+over-suppressing (the reminder silently going dark with no record of
+why).
+
+Verified with a new 10-check `node:test` suite against the real,
+unmodified exports (a fake in-memory Supabase client supporting the
+specific query shapes this file needs, including a JSON-path `.ilike()`
+emulation for the client-name lookup, plus `node:test`'s `mock.module`
+for `lib/supabaseAdmin.js` and a captured `global.fetch` standing in for
+the real Resend API — no live Supabase/Resend access per rule #11; a
+throwaway local `@supabase/supabase-js` stub package was added to
+`node_modules` only for this local run and removed immediately after,
+never committed, same precedent several earlier PRs in this file already
+established): the David-allowlist addition, both directions (the new
+type passes, an unrelated type is still suppressed); `resolveTarget()`
+exercised directly for the id-match case, the name-fallback case (the
+deliberately-mismatched-id fixture described above), the fully-
+unresolvable case, and the ambiguous-2-matches case; the real handler
+end-to-end for the actual reported feature (3 role-correct emails sent,
+the month recorded as sent with the right recipient list); a second
+same-month invocation proven to be a true no-op (zero additional
+emails); Hydro Pure explicitly set to a non-active status skips every
+send and is recorded as skipped with a reason; Hydro Pure not found in
+`ops_clients` at all still sends (fail-open), with the gap surfaced as a
+warning rather than silently swallowed; Sherine entirely absent from the
+roster still lets Sarah and David receive their reminder, with her own
+unresolved status surfaced as its own warning; the `CRON_SECRET` bearer-
+token guard rejects a bad/missing header with a 401 and zero emails
+sent. `node --input-type=module --check` (rule #9) clean on both
+touched/new files. `vercel.json` confirmed still valid JSON after
+adding the new monthly cron entry. No HTML touched, so no div-balance
+check applies.
+
+Held per rule #10 and flagged per rule #13 BEFORE merge — a brand-new
+automated write path (a cron that writes to `ops_settings` and sends
+real email with no human ever clicking save) is exactly the highest-
+risk category that rule names explicitly; still needs a post-merge
+read-only Supabase integrity check once the real first-of-the-month run
+actually fires in production — confirming the `hydroPureReminderSent:*`
+row's shape and recipient list, and that exactly 3 emails (not more, not
+fewer) actually reached Resend — before this is considered fully closed,
+not just "app loads."
+
+**Hydro Pure reminder REVISED (2026-12-02) — recipients, date, and
+weekend handling all changed, superseding the design above; PR #524
+updated in place on its same branch, not closed/reopened.**
+
+A revised build spec explicitly said it supersedes both the earlier spec
+AND the open PR, and to update the existing PR on its own branch rather
+than open a second one — one feature, one PR, done.
+
+**What changed, all four from the revision spec:**
+1. **David Joslin removed entirely.** He asked to be off this feature —
+   doesn't want the email volume. Recipients are now Sarah Samy + Sherine
+   Amin ONLY; Sherine owns the task start-to-finish, Sarah follows up with
+   her. `TARGETS` in `api/cron-hydropure-review-reminder.js` now holds
+   only the Sherine entry (`resolveTarget()`'s own id-first/name-fallback/
+   ambiguous-never-guessed shape is unchanged — just called for one person
+   instead of two); Sarah's hardcoded primary-admin-sentinel path is
+   unchanged.
+2. **Date moved from the 1st to the 10th of the month.**
+3. **New weekend adjustment, in the OPPOSITE spirit of the original
+   design's own weekend rule**: a 10th on Saturday sends the day BEFORE
+   (the 9th, a Friday); a 10th on Sunday sends the day AFTER (the 11th, a
+   Monday) — nearest weekday on either side. This is deliberately
+   different from `cron-backlinks-reminder.js`'s own "always move
+   forward" rule for its weekend-1st case: that cron's 1st-of-month has no
+   earlier business day in the SAME month to move to, so forward is the
+   only option; the 10th has weekdays on both sides, so "nearest" is both
+   possible and what the revision explicitly asked for. New
+   `computeSendDay(year, month)` (exported for testing) implements this as
+   pure calendar arithmetic — a calendar date's weekday doesn't depend on
+   timezone (only "what is today's real local date" does), same reasoning
+   `scheduledReminderDay()` already established for the backlinks cron's
+   own, differently-shaped adjustment. Verified against real, checked
+   calendar dates rather than assumed: Oct 10 2026 is a Saturday (→ the
+   9th), May 10 2026 is a Sunday (→ the 11th), Dec 10 2026 is a Thursday
+   (→ unchanged) — each confirmed via `Date.UTC(...).getUTCDay()` before
+   being used as a test fixture.
+4. **Still nudge-only, reconfirmed explicitly by the revision**: the app
+   does not and will not email Hydro Pure (the client) directly in either
+   design — this was true before and stays true; Sherine sends that email
+   herself, the feature only ever reminds the two internal people.
+
+**Schedule rebuilt around the new weekend rule — this is the one place
+the revision changes HOW the cron is wired, not just its business logic.**
+Vercel cron syntax can't express "the 10th, weekend-shifted" directly, so
+`vercel.json`'s entry changed from the original monthly `"0 12 1 * *"` to
+a DAILY `"0 12 * * *"` — the handler itself now computes, in REAL
+America/New_York local time via `lib/quietHours.js`'s `localPartsInTz()`
+(the same real-IANA-timezone-database technique `api/cron-pto-report.js`
+already established — the revision's own instruction specifically called
+out not doing raw UTC date math here, naming the DST-bug class this
+codebase has already hit more than once), whether today is this month's
+correct send day, no-opping on every other day. This is a genuinely new
+risk surface the original design didn't have at all: CLAUDE.md's own
+"Cron / `utcHour` lockstep" lesson (the `vercel.json` schedule and the
+handler's in-code gate must change together, or the job fires and the
+handler silently bails) now applies here for the first time — both were
+changed together in this same revision, and the test suite proves it by
+fixing the real clock to specific calendar instants and asserting the
+real handler's send/no-op decision end-to-end, not just testing
+`computeSendDay()`'s pure math in isolation.
+
+**Idempotency kept from the original design, now load-bearing in a
+materially different way.** The same one `ops_settings` row per NY-local
+calendar month (`hydroPureReminderSent:<YYYY-MM>`) still gates the actual
+send — but with a MONTHLY cron this only ever had to survive a retry on
+the one day it could possibly fire; with a DAILY cron it has to survive
+roughly 30 invocations a month, all but one or two of which are supposed
+to no-op on the send-day check alone, with this row catching the
+remaining case (a platform retry/redeploy landing on the actual send
+day). Verified directly, not assumed: a same-day retry on the real send
+day sends nothing additional, AND the daily cron continuing to fire every
+day for the rest of that month after a successful send stays a no-op too
+— both are real, separate failure modes this design has to resist that
+the original monthly-cron design never needed to.
+
+**`DAVID_EMAIL_ALLOWED_TYPES` addition REVERTED, per the revision's own
+explicit instruction** (it offered "leave it if simpler/safer, but the
+intent is David gets nothing" — leaving it was judged NOT simpler/safer:
+a stale allowlist entry for a type its own named person no longer
+receives is exactly the kind of a dead permission a later, unrelated
+change could accidentally lean on): `lib/resendClient.js` no longer lists
+`'hydroPureReminder'` in `DAVID_EMAIL_ALLOWED_TYPES` — the one-line
+addition the original design needed (added 2026-12-01) is fully removed,
+not left commented out. Verified directly that `isEmailSuppressedForDavid`
+now suppresses this exact type for `DAVID_EMAIL` again — the precise
+opposite of the original design's own passing test for this function,
+which is the whole point of the revert — while an already-genuinely-
+allowed type (`backlinksReminder`) still passes clean (regression, proving
+this didn't accidentally break the real allowlist).
+
+**Hydro Pure active-client gate, email body/subject wiring, and
+`portalLinkForRole()` role-aware delivery are all completely unchanged**
+from the original design — none of the four "what changed" items touch
+any of these, and nothing about Sherine's or Sarah's roles/resolution
+mechanics needed to move.
+
+Verified with a revised 13-check `node:test` suite (up from the original
+10 — 3 new checks for `computeSendDay()`'s three real-calendar cases, the
+other 10 re-shaped to exercise the real send-day gate via a
+`withFixedNow()` `Date`-override helper rather than calling the handler
+with an unconstrained real clock) against the real, unmodified exports
+(same fake in-memory Supabase client + `node:test`'s `mock.module` for
+`lib/supabaseAdmin.js` + captured `global.fetch` standing in for Resend as
+the original suite, no live Supabase/Resend access per rule #11; same
+throwaway local `@supabase/supabase-js` stub package precedent, removed
+immediately after this run, never committed): the David-allowlist
+reversion, both directions; `computeSendDay()`'s three real-date cases;
+`resolveTarget()`'s id-match/unresolvable/ambiguous-name cases (now
+exercised only for Sherine's own target shape, David's TARGETS entry
+removed from the fixtures entirely — though his row is still present and
+resolvable in the fake roster, specifically so the real handler run can
+prove he receives nothing despite being a real, resolvable admin, not
+just because nothing ever looked for him); the real handler end-to-end on
+a verified plain-weekday 10th (Dec 10 2026) sending exactly 2 emails
+(Sarah + Sherine) with David confirmed absent from every sent email; the
+Saturday-10th case proven both ways (a no-op on the literal 10th, a real
+send on the adjusted 9th); the Sunday-10th case likewise (no-op on the
+10th, send on the adjusted 11th); the two distinct idempotency failure
+modes described above, both proven directly; Hydro Pure inactive/
+not-found behavior re-run unchanged and still passing (these code paths
+weren't touched by the revision); Sherine unresolvable still lets Sarah
+receive hers; the `CRON_SECRET` guard unchanged. `node --input-type=
+module --check` (rule #9) clean on both touched files; `vercel.json`
+confirmed still valid JSON after the schedule change. No HTML touched,
+so no div-balance check applies.
+
+Held per rule #10 and flagged per rule #13 BEFORE merge, same as the
+original design — still a brand-new automated write path; still needs a
+post-merge read-only Supabase integrity check once the real first send
+actually fires in production (now the next 10th, weekend-adjusted, not
+the 1st) — confirming the `ops_settings` row's shape/recipient list and
+that exactly 2 emails reach Resend, never David, before this is
+considered fully closed. Being a cron, this feature never shows up on
+the Vercel preview build at all (the revision's own note, confirmed, not
+assumed) — the unit-test suite's real send-day/recipient/idempotency
+logic is the actual verification surface available before the real
+10th arrives.
+
 ## Deferred / known gaps — not built, flagged rather than silently skipped
 
 - **Pending Supabase migrations reaching prod before they're applied** —

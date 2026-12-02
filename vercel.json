@@ -54,6 +54,10 @@
     {
       "path": "/api/cron-backlinks-reminder",
       "schedule": "0 * * * *"
+    },
+    {
+      "path": "/api/cron-hydropure-review-reminder",
+      "schedule": "0 12 * * *"
     }
   ]
 }
