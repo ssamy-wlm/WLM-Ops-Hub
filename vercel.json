@@ -57,7 +57,7 @@
     },
     {
       "path": "/api/cron-hydropure-review-reminder",
-      "schedule": "0 12 1 * *"
+      "schedule": "0 12 * * *"
     }
   ]
 }

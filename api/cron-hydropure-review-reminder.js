@@ -1,89 +1,120 @@
-// Vercel Cron: a monthly nudge to the three people responsible for
-// emailing Hydro Pure to request that month's review-requests list — this
-// has been slipping because no one owns the follow-up, so the fix is a
-// standing automatic reminder, not a process change.
+// Vercel Cron: a monthly nudge to Sarah Samy + Sherine Amin to email Hydro
+// Pure requesting that month's review-requests list — this has been
+// slipping because no one owns the follow-up. Sherine owns the task
+// start-to-finish (she sends the actual client email herself); this
+// reminder is nudge-only — the app never emails Hydro Pure (the client)
+// directly, and never will as part of this feature.
 //
 // Auth: same CRON_SECRET Bearer-token pattern every other cron endpoint in
 // this app already uses (see cron-overdue-check.js's own header comment).
 //
-// Schedule: unlike cron-backlinks-reminder.js's hourly-poll-plus-in-
-// handler-gate pattern (needed there for its own 3-day repeat/escalation
-// logic), this is a single, direct vercel.json cron entry
-// ("0 12 1 * *" — 12:00 UTC on the 1st, ~7-8am America/New_York depending
-// on DST) with no further in-handler time gating — there is nothing here
-// that needs to run on any OTHER day of the month, so there is no
-// utcHour/schedule lockstep risk to manage (CLAUDE.md's "Cron / utcHour
-// lockstep" lesson doesn't apply: this handler has no extra hour/day gate
-// of its own to drift out of sync with vercel.json).
+// Revision (2026-12-02), supersedes the original 2026-12-01 design —
+// recipients, date, and weekend handling all changed:
+// - David Joslin REMOVED entirely (he asked to be off this — doesn't want
+//   the email volume). Recipients are now Sarah Samy + Sherine Amin ONLY.
+// - Date moved from the 1st to the 10th of the month.
+// - New weekend adjustment: a 10th that falls on Saturday sends the day
+//   BEFORE (the 9th); a 10th that falls on Sunday sends the day AFTER
+//   (the 11th) — nearest weekday, never the original backlinks-reminder
+//   cron's "always move forward" rule, since that one only ever has a
+//   weekend-1st to deal with (nothing earlier in the same month to move
+//   to), while the 10th has weekdays on both sides.
 //
-// Idempotency: one ops_settings row per calendar month
-// (`hydroPureReminderSent:<YYYY-MM>`, UTC month of the firing date — this
-// cron only ever fires once a month by its own schedule, so there's no
-// cross-month ambiguity to resolve the way the DST-sensitive crons have).
-// A repeat invocation the same month (a platform retry, a redeploy) finds
-// the row already present and no-ops, never sending a second round of
-// reminders for the same month.
+// Schedule: Vercel cron can't express "the 10th, weekend-shifted" directly,
+// so this now runs DAILY (vercel.json: "0 12 * * *", 12:00 UTC, ~7-8am
+// America/New_York depending on DST) and the handler itself computes,
+// in REAL America/New_York local time (via lib/quietHours.js's
+// localPartsInTz() — the same real-IANA-timezone-database technique
+// api/cron-pto-report.js already established; CLAUDE.md's own DST-drift
+// lesson is exactly why this isn't raw UTC date math), whether today is
+// this month's correct send day — a fast no-op on every other day.
+// computeSendDay(year, month) (exported for direct testing) is pure
+// calendar arithmetic (which weekday a given YYYY-MM-10 falls on doesn't
+// depend on timezone, only "what is today's real local date" does — same
+// reasoning cron-backlinks-reminder.js's own scheduledReminderDay() already
+// documents for its own, differently-shaped adjustment).
 //
-// Recipients (CLAUDE.md rule #7 — confirmed with the user rather than
-// guessed): David Joslin, Sarah Samy (the primary-admin sentinel — see
-// below), and Sherine Amin ("Shireen" in the original request, confirmed
-// to mean Sherine Amin). Each is resolved by identity against the live
-// roster (id first, an exact/unique name fallback second) so this stays
-// correct if an address changes — never a hardcoded email. An
-// unresolved target is skipped with a warning, never fatal to the other
-// two (per the ticket's own instruction).
+// Idempotency: one ops_settings row per NY-local calendar month
+// (`hydroPureReminderSent:<YYYY-MM>`) — carried over unchanged from the
+// original design, now load-bearing in a new way: with a DAILY schedule,
+// this is what stops the reminder from sending more than once in the same
+// month even though the handler runs every single day. A repeat
+// invocation the same month (a platform retry, a redeploy, or simply
+// "ran again tomorrow") finds the row and no-ops.
 //
-// Sarah is NOT resolved via a roster lookup — she is the primary-admin
+// Recipients, resolved by identity (CLAUDE.md rule #7 — never a hardcoded
+// email where avoidable): Sherine Amin, via ops_users id 'sherine' first,
+// an exact/unique name fallback second (same discipline as every other
+// identity resolver in this codebase, e.g. api/ops-sync.js's
+// getApprovedLeaveIdSet name-fallback) — an unresolved recipient is
+// skipped with a logged warning, never fatal to the other one. Sarah Samy
+// is NOT resolved via any roster lookup — she is the primary-admin
 // sentinel (session id 'primary-admin'), confirmed throughout this
 // codebase (api/ops-sync.js) to have no row in ops_admins at all; she is
 // addressed via the same fixed SARAH_EMAIL constant
 // api/cron-backlinks-reminder.js already uses for exactly this reason.
 //
-// David Joslin IS the same person as lib/resendClient.js's DAVID_EMAIL
-// (the CEO) — his real ops_admins row would otherwise be silently
-// suppressed by the David-email allowlist (see that file's own
-// 2026-09-25/09-28 history) unless this feature's own type
-// ('hydroPureReminder') is added to DAVID_EMAIL_ALLOWED_TYPES, which it
-// has been, in the same change as this file.
+// David's removal also undoes the one-line lib/resendClient.js change the
+// original design needed: DAVID_EMAIL_ALLOWED_TYPES no longer lists
+// 'hydroPureReminder' — with David no longer a recipient at all, keeping
+// that allowlist entry would be pure dead surface area against his own
+// email-diet guard, not a safety net for anything live.
 //
-// Hydro Pure active-client gate (confirmed with the user, not assumed —
-// the ticket's own "optional, confirm" suggestion): the client is looked
-// up by name (case-insensitive) in ops_clients; if found and its status
-// is anything other than 'active', the whole reminder is skipped for the
-// month (logged, not an error) — the nudge stops automatically if the
-// account is ever deactivated. Fails OPEN (still sends, with a logged
-// warning) if the client can't be found at all, is ambiguous (2+ matches,
-// never guessed which is the real one), or the lookup itself errors — the
-// gate's only job is to SUPPRESS a reminder for a confirmed-inactive
-// client; it must never be able to silently stop a legitimate reminder
-// because of an unrelated read problem.
+// Hydro Pure active-client gate (confirmed with the user, not assumed):
+// the client is looked up by name (case-insensitive) in ops_clients; if
+// found and its status is anything other than 'active', the whole
+// reminder is skipped for the month (logged, not an error) — the nudge
+// stops automatically if the account is ever deactivated. Fails OPEN
+// (still sends, with a logged warning) if the client can't be found at
+// all, is ambiguous (2+ matches, never guessed which is the real one), or
+// the lookup itself errors — the gate's only job is to SUPPRESS a
+// reminder for a confirmed-inactive client; it must never be able to
+// silently stop a legitimate reminder because of an unrelated read
+// problem.
 //
 // Role-aware portal link (PR #520, lib/portalLink.js): each recipient's
-// email is built and sent SEPARATELY (one email per recipient, per the
-// ticket's own explicit choice), each with its own `portalLinkForRole()`
-// call for that recipient's real role — an admin's button opens `/admin`,
-// a member's opens `/user`.
+// email is built and sent SEPARATELY (one email per recipient), each with
+// its own portalLinkForRole() call for that recipient's real role — Sarah
+// (admin) gets `/admin`, Sherine (a member) gets `/user`.
 import { getSupabaseAdmin } from '../lib/supabaseAdmin.js';
 import { logError } from '../lib/errorLog.js';
 import { sendResendEmail, buildEmailHtml } from '../lib/resendClient.js';
 import { portalLinkForRole } from '../lib/portalLink.js';
+import { localPartsInTz } from '../lib/quietHours.js';
 
 const SARAH_EMAIL = 'ssamy@weblightmedia.com';
 const HYDRO_PURE_CLIENT_NAME = 'Hydro Pure';
+const TIMEZONE = 'America/New_York';
 
-// Each target is resolved id-first, then by an exact/unique name match —
-// never a hardcoded email (CLAUDE.md rule #7) — across BOTH ops_admins and
-// ops_users, since either could in principle hold a given id/name; `kind`
-// on a match is derived from which table it was actually found in, not
-// assumed from this list.
+// Sherine is the only roster-resolved target now — David removed per the
+// revision. Kept as a one-item list (not inlined) so resolveTarget()'s
+// id-first/name-fallback/ambiguous-never-guessed shape stays identical to
+// how it would need to work for any future additional recipient.
 const TARGETS = [
-  { label: 'David Joslin', id: 'adm_david_joslin', name: 'david joslin' },
   { label: 'Sherine Amin', id: 'sherine', name: 'sherine amin' },
 ];
 
 function isActiveClient(c) { return c?.status === 'active'; }
 
 function monthKeyOf(year, month) { return `${year}-${String(month).padStart(2, '0')}`; }
+
+// Which day of the month this reminder should send on, given the NY-local
+// calendar year/month — exported for direct testing. Pure calendar math:
+// a calendar date's weekday doesn't depend on timezone (only "what is
+// today's real local date" does, which is why the caller supplies
+// NY-local year/month in the first place, via localPartsInTz()) — same
+// reasoning cron-backlinks-reminder.js's own scheduledReminderDay()
+// already documents. The 10th moves to the NEAREST weekday on either
+// side: Saturday -> the 9th (Friday, earlier), Sunday -> the 11th
+// (Monday, later) — unlike that other cron's "always forward" rule,
+// which only ever needs to handle a weekend 1st (nothing earlier in the
+// same month to move to).
+export function computeSendDay(year, month) {
+  const dow = new Date(Date.UTC(year, month - 1, 10)).getUTCDay(); // 0=Sun..6=Sat
+  if (dow === 6) return 9;  // Saturday the 10th -> Friday the 9th
+  if (dow === 0) return 11; // Sunday the 10th -> Monday the 11th
+  return 10;
+}
 
 async function loadDirectory(supabase) {
   const [{ data: usersData, error: usersErr }, { data: adminsData, error: adminsErr }] = await Promise.all([
@@ -150,7 +181,7 @@ async function hydroPureGateStatus(supabase, warnings) {
 }
 
 const SUBJECT = 'Monthly reminder — email Hydro Pure for the review-requests list';
-const BODY = "It's the start of the month — please email Hydro Pure to request this month's review-requests list. This drives the review-request work and has been slipping, so let's get it out early.";
+const BODY = "It's the 10th — time to email Hydro Pure for this month's review-requests list. Sherine owns this one start to finish; please send the request and see it through until the list is in. Flagging because it's slipped the past few months.";
 
 async function sendReminderTo(person) {
   const html = buildEmailHtml({
@@ -173,8 +204,13 @@ export default async function handler(req, res) {
   try { supabase = getSupabaseAdmin(); }
   catch (err) { await logError({ endpoint: 'cron-hydropure-review-reminder', error: err }); return res.status(500).json({ error: err.message }); }
 
-  const now = new Date();
-  const monthKey = monthKeyOf(now.getUTCFullYear(), now.getUTCMonth() + 1);
+  const ny = localPartsInTz(new Date(), TIMEZONE);
+  const sendDay = computeSendDay(ny.year, ny.month);
+  if (ny.day !== sendDay) {
+    return res.status(200).json({ ok: true, acted: false, reason: `not the scheduled send day for ${monthKeyOf(ny.year, ny.month)} (day ${sendDay})` });
+  }
+
+  const monthKey = monthKeyOf(ny.year, ny.month);
   const settingsKey = `hydroPureReminderSent:${monthKey}`;
   const warnings = [];
 
