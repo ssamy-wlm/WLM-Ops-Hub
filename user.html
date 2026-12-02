@@ -400,37 +400,6 @@ body{ padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inse
 .coc-name{font-size:13px;font-weight:700;color:var(--text-dark);}
 .urgent-coc{background:rgba(224,85,85,.08);border:1px solid rgba(224,85,85,.2);}
 
-/* ── Dashboard landing (Phase 1 item #2) — new component classes ONLY,
-   all under a 'dash-' prefix so nothing here touches an existing selector
-   or restyles an existing screen (that's item #1, a separate PR). Reuses
-   this file's EXISTING --navy/--gold-family tokens (already defined above
-   as --text-dark/--gold/--accent/--green/--red/--orange) rather than
-   inventing new ones — this app's on-brand palette already IS navy/gold. */
-.dash-hero{background:linear-gradient(135deg,var(--text-dark),var(--accent));color:#fff;border-radius:16px;padding:26px 28px;margin-bottom:18px;box-shadow:var(--shadow);}
-.dash-hero-greeting{font-size:21px;font-weight:800;margin-bottom:8px;}
-.dash-hero-sub{display:flex;gap:10px;flex-wrap:wrap;}
-.dash-hero-pill{background:rgba(255,255,255,.16);border-radius:20px;padding:5px 12px;font-size:12.5px;font-weight:700;}
-.dash-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:18px;}
-.dash-tile{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:16px 18px;box-shadow:var(--shadow);cursor:pointer;transition:transform .15s,box-shadow .15s;}
-.dash-tile:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(0,0,0,.08);}
-.dash-tile-value{font-size:26px;font-weight:800;color:var(--text-dark);}
-.dash-tile-label{font-size:11px;font-weight:700;color:var(--text-light);text-transform:uppercase;letter-spacing:.04em;margin-top:4px;display:flex;align-items:center;}
-.dash-tile-dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:6px;flex-shrink:0;}
-.dash-grid-2{display:grid;grid-template-columns:1.3fr 1fr;gap:18px;align-items:start;}
-.dash-grid-2>div{min-width:0;}
-@media (max-width:860px){.dash-grid-2{grid-template-columns:1fr;}}
-.dash-week-strip{display:flex;gap:8px;}
-@media (max-width:600px){.dash-week-strip{flex-wrap:wrap;}.dash-week-day{min-width:30%;}}
-.dash-week-day{flex:1;background:var(--bg);border-radius:var(--radius-sm);padding:8px 6px;text-align:center;min-width:0;}
-.dash-week-day-label{font-size:10px;font-weight:700;color:var(--text-light);text-transform:uppercase;letter-spacing:.03em;margin-bottom:4px;}
-.dash-chip{border-radius:7px;padding:3px 4px;font-size:10px;font-weight:700;color:#fff;margin-top:4px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.dash-gauge-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px 0;}
-.dash-gauge{--pct:0;width:108px;height:108px;border-radius:50%;background:conic-gradient(var(--gold) calc(var(--pct)*1%), var(--border) 0);display:flex;align-items:center;justify-content:center;position:relative;}
-.dash-gauge::before{content:'';position:absolute;inset:9px;border-radius:50%;background:var(--card);}
-.dash-gauge-label{position:relative;font-size:20px;font-weight:800;}
-.dash-upnext-item{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);cursor:pointer;}
-.dash-upnext-item:last-child{border-bottom:none;}
-
 .tracker-embed-wrap{background:var(--card);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow);height:calc(100vh - 170px);min-height:520px;}
 .tracker-embed-frame{display:block;width:100%;height:100%;border:none;}
 .roadmap-section{background:var(--cream);border:1px solid var(--cream-dark);border-radius:var(--r);padding:20px;}
@@ -778,12 +747,7 @@ body{ padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inse
     </div>
     <div class="sidebar-nav">
       <div class="nav-group-label">My Work</div>
-      <!-- Dashboard landing (Phase 1 item #2, read-only) — new default
-           section, shown on load instead of Operations. Operations itself
-           is completely unchanged, just no longer the default (rule #3:
-           hand-duplicated in index.html as its own 'Dashboard' nav item). -->
-      <div class="nav-item active" onclick="showSection('home',this)" id="nav-home"><span class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg></span>Dashboard</div>
-      <div class="nav-item" onclick="showSection('operations',this)"><span class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg></span>Operations</div>
+      <div class="nav-item active" onclick="showSection('operations',this)"><span class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg></span>Operations</div>
       <div class="nav-item" onclick="showSection('mywork',this)" id="nav-mywork"><span class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2h6a1 1 0 0 1 1 1v2H8V3a1 1 0 0 1 1-1z"/><rect x="6" y="4" width="12" height="18" rx="2"/><path d="M9 13l2 2 4-4"/></svg></span>My Services<span class="msg-nav-badge" id="assignments-badge" style="display:none;">0</span></div>
       <div class="nav-item" onclick="showSection('dailyTasks',this)" id="nav-dailytasks"><span class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>My Tasks<span class="msg-nav-badge" id="daily-tasks-badge" style="display:none;">0</span></div>
       <div class="nav-item" onclick="openTrackerPage('',this)" id="nav-tracker"><span class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span>Tracker</div>
@@ -836,7 +800,7 @@ body{ padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inse
       <div style="display:flex;align-items:center;gap:12px;">
         <button class="sidebar-hamburger" onclick="document.querySelector('.sidebar').classList.toggle('open')" aria-label="Toggle navigation menu">☰</button>
         <div>
-          <div class="topbar-title" id="pageTitle">Dashboard</div>
+          <div class="topbar-title" id="pageTitle">Operations</div>
           <div class="topbar-sub" id="pageSubtitle"></div>
         </div>
       </div>
@@ -905,43 +869,7 @@ body{ padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inse
     <div class="content">
 
       <!-- ── OPERATIONS ── -->
-      <!-- ── DASHBOARD (Phase 1 item #2 — presentation + read-only landing) ──
-           Pure render: every number here is derived client-side from state
-           this file already loads (dbGet(DB_KEYS.tasks), currentUser) — no
-           new endpoint, no write, no mutation on load (see CLAUDE.md's
-           banned load-time-mutation pattern). Populated by
-           renderHomeDashboard() in the script below. -->
-      <div id="sec-home" class="page-section active">
-        <div class="dash-hero">
-          <div class="dash-hero-greeting" id="dash-hero-greeting">Good day</div>
-          <div class="dash-hero-sub" id="dash-hero-sub"></div>
-        </div>
-        <div class="dash-tiles" id="dash-tiles"></div>
-        <div class="dash-grid-2">
-          <div>
-            <div class="card" style="margin-bottom:18px;">
-              <div class="card-header"><div class="card-title">This Week</div></div>
-              <div class="card-body"><div class="dash-week-strip" id="dash-week-strip"></div></div>
-            </div>
-            <div class="card">
-              <div class="card-header"><div class="card-title">My Tasks</div></div>
-              <div class="card-body" id="dash-mytasks-list"></div>
-            </div>
-          </div>
-          <div>
-            <div class="card" style="margin-bottom:18px;">
-              <div class="card-header"><div class="card-title">On Track</div></div>
-              <div class="card-body dash-gauge-wrap" id="dash-gauge-wrap"></div>
-            </div>
-            <div class="card">
-              <div class="card-header"><div class="card-title">Up Next</div></div>
-              <div class="card-body" id="dash-upnext-list"></div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div id="sec-operations" class="page-section">
+      <div id="sec-operations" class="page-section active">
         <!-- Announcement Banner -->
         <div id="announcementBanner" class="announcement-banner" style="display:none;">
           <div style="font-size:20px;">📣</div>
@@ -2979,11 +2907,6 @@ function renderDailyTasks(){
   const sorted = _dtStatusTab==='done' ? _dtSortDoneTasks(byStatus) : _dtSortActiveTasks(byStatus);
   if(_dtView==='calendar') _renderDtCalendar(sorted);
   else _renderDtListTable(sorted);
-  // Dashboard landing (Phase 1 item #2) stays in sync with whatever just
-  // changed here — fully self-contained (reads its own DOM targets, guards
-  // on their absence), so calling it is the whole integration, same
-  // convention as index.html's own renderTeamProductionAnalytics() hook.
-  if(typeof renderHomeDashboard==='function') renderHomeDashboard();
 }
 
 // Card redesign (2026-08-28) — replaces the old <table> row layout, same
@@ -4252,13 +4175,7 @@ function initApp(){
   // Pre-load My Work section so it's ready when user navigates to it
   loadMyAssignments();
   // Refresh assignments from cloud so admin-assigned projects appear immediately
-  cloudFetchUsers().then(()=>{ loadMyAssignments(); updateAssignmentsBadge(); renderHomeDashboard(); });
-  // Dashboard landing (Phase 1 item #2) — paint immediately from whatever's
-  // already in dbGet(DB_KEYS.tasks)/currentUser, same "don't wait for the
-  // cloud pull to show something" convention as Operations' own first paint
-  // below; the cloudFetchUsers().then() above re-renders it once fresh data
-  // lands, same pattern as every other section on this page.
-  renderHomeDashboard();
+  cloudFetchUsers().then(()=>{ loadMyAssignments(); updateAssignmentsBadge(); });
   // Toast if user has unread assignment notifications
   setTimeout(()=>{
     try{
@@ -5919,156 +5836,6 @@ function markAssignNotifRead(){
   loadMyAssignments();
 }
 
-// ── DASHBOARD LANDING (Phase 1 item #2) ──────────────────────────────────
-// Presentation + read-only, per the build spec: every number below is
-// derived from state this file already has loaded (dbGet(DB_KEYS.tasks),
-// currentUser) — nothing here ever calls cloudPushData()/dbSet() or any
-// other write path, and nothing here runs on an interval; it only ever
-// paints in reaction to an existing load/section-open/re-render hook
-// (initApp(), showSection('home',...), renderDailyTasks()'s own end —
-// see each call site's own comment). This is the "banned load-time-
-// mutation pattern" CLAUDE.md warns about turned inside-out on purpose:
-// a pure render with no write side at all, so there is nothing here that
-// pattern could even apply to.
-function _dashGreetingWord(){
-  const h = new Date().getHours();
-  return h<12 ? 'Good morning' : h<18 ? 'Good afternoon' : 'Good evening';
-}
-// Monday-anchored current week (Mon..Sun), same dow math as index.html's
-// own _ovWeekMonthBoundaries() (hand-duplicated per rule #3 — this file
-// shares no JS with that one). weekdayDates is Mon..Fri only, per the
-// spec's "This-week strip" (Mon-Fri).
-function _dashWeekBounds(){
-  const now = new Date();
-  const dow = (now.getDay()+6)%7; // Mon=0..Sun=6
-  const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate()-dow);
-  const weekdayDates = [];
-  for(let i=0;i<5;i++){ const d=new Date(monday); d.setDate(monday.getDate()+i); weekdayDates.push(d.toISOString().slice(0,10)); }
-  const sunday = new Date(monday); sunday.setDate(monday.getDate()+6);
-  return { monday: monday.toISOString().slice(0,10), sunday: sunday.toISOString().slice(0,10), weekdayDates };
-}
-// Navigates to My Tasks and opens one task's existing detail panel — reuses
-// openDtDetailPanel() unchanged; the setTimeout mirrors this file's own
-// existing post-navigation-action convention (e.g. _maybeShowMyWorkTip,
-// _maybeShowTip) so the panel opens against the now-visible section rather
-// than one still hidden by the 'page-section' CSS (see CLAUDE.md rule #9's
-// note on a hidden ancestor still reporting its own display value).
-function _dashOpenTask(id){
-  showSection('dailyTasks', document.getElementById('nav-dailytasks'));
-  setTimeout(()=>openDtDetailPanel(id), 50);
-}
-function _dashGoTasks(statusTab){
-  if(statusTab) setDtStatusTab(statusTab);
-  showSection('dailyTasks', document.getElementById('nav-dailytasks'));
-}
-function renderHomeDashboard(){
-  const heroGreeting = document.getElementById('dash-hero-greeting');
-  if(!heroGreeting) return; // section not in the DOM (shouldn't happen) — guard like every other render* fn here
-  const user = currentUser;
-  if(!user) return;
-
-  const tasks = _dtMyTasks();
-  const { monday, sunday } = _dashWeekBounds();
-  const todayStr = _dtToday();
-  const notStarted = tasks.filter(t=>(t.status||'Not started')==='Not started');
-  const inProgress = tasks.filter(t=>t.status==='In progress'||t.status==='Blocked');
-  const doneThisWeek = tasks.filter(t=>t.status==='Done' && t.completedAt && t.completedAt.slice(0,10)>=monday && t.completedAt.slice(0,10)<=sunday);
-  const overdue = tasks.filter(_dtIsOverdue);
-  const dueToday = tasks.filter(t=>t.status!=='Done' && t.dueDate===todayStr);
-  const open = tasks.filter(t=>t.status!=='Done');
-
-  // Greeting hero
-  const firstName = (user.name||'').trim().split(/\s+/)[0] || 'there';
-  heroGreeting.textContent = `${_dashGreetingWord()}, ${firstName}`;
-  const heroSub = document.getElementById('dash-hero-sub');
-  if(heroSub) heroSub.innerHTML = [
-    `<span class="dash-hero-pill">📅 ${dueToday.length} due today</span>`,
-    `<span class="dash-hero-pill">⚠️ ${overdue.length} overdue</span>`,
-    `<span class="dash-hero-pill">✅ ${doneThisWeek.length} done this week</span>`,
-  ].join('');
-
-  // Status tiles — same 4 status values this page already uses everywhere
-  // else (DT_STATUS_OPTIONS); "Overdue" reuses _dtIsOverdue() verbatim, the
-  // exact predicate My Tasks itself already uses, so this can never disagree
-  // with that list.
-  const tilesEl = document.getElementById('dash-tiles');
-  if(tilesEl){
-    const tiles = [
-      { label:'Not started', count:notStarted.length, color:'var(--text-light)', tab:'notstarted' },
-      { label:'In progress', count:inProgress.length, color:'#d9822b', tab:'inprogress' },
-      { label:'Done this week', count:doneThisWeek.length, color:'var(--green)', tab:'done' },
-      // No 'overdue' status sub-tab exists on My Tasks (only notstarted/
-      // inprogress/done/all) — this tile just lands on the list as-is,
-      // where an overdue task is already visually flagged in its own row.
-      { label:'Overdue', count:overdue.length, color:'var(--red)', tab:null },
-    ];
-    tilesEl.innerHTML = tiles.map(t=>`<div class="dash-tile" onclick="_dashGoTasks(${t.tab?`'${t.tab}'`:'null'})"><div class="dash-tile-value" style="color:${t.color}">${t.count}</div><div class="dash-tile-label"><span class="dash-tile-dot" style="background:${t.color}"></span>${t.label}</div></div>`).join('');
-  }
-
-  // This-week strip (Mon-Fri) — one column per weekday, one small chip per
-  // task due that date, colored via _dtStatusColor() (the same status→color
-  // mapping My Tasks' own list already uses).
-  const stripEl = document.getElementById('dash-week-strip');
-  if(stripEl){
-    const { weekdayDates } = _dashWeekBounds();
-    const dayLabels = ['Mon','Tue','Wed','Thu','Fri'];
-    stripEl.innerHTML = weekdayDates.map((d,i)=>{
-      const dayTasks = tasks.filter(t=>t.dueDate===d);
-      const chips = dayTasks.slice(0,4).map(t=>`<div class="dash-chip" style="background:${_dtStatusColor(t)}" title="${escHtmlUser(t.subject||'(untitled task)')} — ${escHtmlUser(t.status||'Not started')}" onclick="_dashOpenTask('${t.id}')">${escHtmlUser((t.subject||'(untitled)').slice(0,14))}</div>`).join('');
-      const more = dayTasks.length>4 ? `<div style="font-size:10px;color:var(--text-light);margin-top:4px;">+${dayTasks.length-4} more</div>` : '';
-      return `<div class="dash-week-day"><div class="dash-week-day-label">${dayLabels[i]} ${d.slice(5)}</div>${chips||'<div style="font-size:10.5px;color:var(--text-light);margin-top:8px;">—</div>'}${more}</div>`;
-    }).join('');
-  }
-
-  // My Tasks list — active (not Done) tasks sorted by nearest due date,
-  // reusing _dtSortActiveTasks() verbatim (the same sort My Tasks' own list
-  // view uses). Capped to keep the landing page scannable; "View all" links
-  // through to the real list, nothing new built.
-  const listEl = document.getElementById('dash-mytasks-list');
-  if(listEl){
-    const sorted = _dtSortActiveTasks(open).slice(0,8);
-    listEl.innerHTML = (sorted.length ? sorted.map(t=>`
-      <div class="dash-upnext-item" onclick="_dashOpenTask('${t.id}')">
-        <span class="dash-tile-dot" style="background:${_dtStatusColor(t)}"></span>
-        <div style="flex:1;min-width:0;">
-          <div style="font-size:13px;font-weight:600;color:var(--text-dark);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtmlUser(t.subject||'(untitled task)')}</div>
-          <div style="font-size:11px;color:var(--text-light);">${escHtmlUser(t.clientName||'—')} · Due ${t.dueDate||'—'}</div>
-        </div>
-      </div>`).join('') : '<div style="font-size:13px;color:var(--text-light);padding:12px 0;">Nothing open — you\'re all caught up.</div>')
-      + (open.length>8 ? `<div style="margin-top:10px;"><a href="#" onclick="event.preventDefault();_dashGoTasks(null);">View all ${open.length} →</a></div>` : '');
-  }
-
-  // Up next — nearest-due 3 items (same sort as the list above, just capped
-  // tighter and shown in its own card per the spec).
-  const upnextEl = document.getElementById('dash-upnext-list');
-  if(upnextEl){
-    const next3 = _dtSortActiveTasks(open.filter(t=>t.dueDate)).slice(0,3);
-    upnextEl.innerHTML = next3.length ? next3.map(t=>`
-      <div class="dash-upnext-item" onclick="_dashOpenTask('${t.id}')">
-        <span class="dash-tile-dot" style="background:${_dtStatusColor(t)}"></span>
-        <div style="flex:1;min-width:0;">
-          <div style="font-size:13px;font-weight:600;color:var(--text-dark);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtmlUser(t.subject||'(untitled task)')}</div>
-          <div style="font-size:11px;color:var(--text-light);">Due ${t.dueDate}</div>
-        </div>
-      </div>`).join('') : '<div style="font-size:13px;color:var(--text-light);padding:12px 0;">Nothing due yet.</div>';
-  }
-
-  // On-track score — a derived ratio (done ÷ assigned, i.e. done ÷
-  // (done+open) since every non-merged task is either Done or open), NOT a
-  // stored metric — labeled as such per the spec. Same denominator
-  // index.html's own _personWorkSummary().pctDone uses for an identical
-  // reason (0 assigned -> null/"—", never a false 100%).
-  const gaugeEl = document.getElementById('dash-gauge-wrap');
-  if(gaugeEl){
-    const doneCount = tasks.filter(t=>t.status==='Done').length;
-    const totalCount = tasks.length;
-    const pct = totalCount ? Math.round(doneCount/totalCount*100) : null;
-    const pctColor = pct==null ? 'var(--text-light)' : pct>=80 ? 'var(--green)' : pct>=40 ? 'var(--orange)' : 'var(--red)';
-    gaugeEl.innerHTML = `
-      <div class="dash-gauge" style="--pct:${pct==null?0:pct};"><div class="dash-gauge-label" style="color:${pctColor}">${pct==null?'—':pct+'%'}</div></div>
-      <div style="font-size:11px;color:var(--text-light);margin-top:10px;text-align:center;">Derived — ${doneCount} of ${totalCount} of your tasks done<br>(not a stored metric)</div>`;
-  }
-}
 
 // ── SECTION NAV ──
 function showSection(id, el){
@@ -6076,12 +5843,11 @@ function showSection(id, el){
   document.getElementById('sec-'+id).classList.add('active');
   document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
   if(el) el.classList.add('active');
-  const titles = {home:'Dashboard',operations:'Operations',myreports:'My Reports',tracker:'Tracker',clientDirectory:'Client Directory',downtimeTasks:'Downtime Tasks',brandRights:'Brand Rights',decisionRights:'Decision Rights',bizSetup:'Business Setup',credentials:'Credentials',profile:'Profile',messages:'Messages',mywork:'My Services',myassignments:'My Services',companyOverview:'Company Overview',dailyTasks:'My Tasks',mycommissions:'My Commissions',salesFunnel:'Sales Funnel'};
+  const titles = {operations:'Operations',myreports:'My Reports',tracker:'Tracker',clientDirectory:'Client Directory',downtimeTasks:'Downtime Tasks',brandRights:'Brand Rights',decisionRights:'Decision Rights',bizSetup:'Business Setup',credentials:'Credentials',profile:'Profile',messages:'Messages',mywork:'My Services',myassignments:'My Services',companyOverview:'Company Overview',dailyTasks:'My Tasks',mycommissions:'My Commissions',salesFunnel:'Sales Funnel'};
   document.getElementById('pageTitle').textContent = titles[id]||id;
   // 'nav' is no longer logged to the live feed (2026-11-04) — see
   // CLAUDE.md's "Current state" entry for this date.
 
-  if(id==='home') renderHomeDashboard();
   if(id==='operations'){ renderMyServiceSchedule(); renderRoadmap(); }
   if(id==='myreports') loadMyReports();
   if(id==='tracker') loadTrackerFrame();
