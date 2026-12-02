@@ -198,7 +198,7 @@ body{ padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inse
 .login-logo-sub{font-size:11px;font-weight:700;color:var(--text-light);letter-spacing:.12em;text-transform:uppercase;}
 .login-title{font-family:'Poppins',sans-serif;font-size:24px;color:var(--text-dark);margin-bottom:6px;text-align:center;}
 .login-sub{font-size:13px;color:var(--text-light);text-align:center;margin-bottom:28px;}
-.form-group{margin-bottom:16px;}
+.form-group{margin-bottom:16px;min-width:0;}
 .form-label{display:block;font-size:12px;font-weight:700;color:var(--text);margin-bottom:6px;letter-spacing:.06em;text-transform:uppercase;}
 .form-input{width:100%;padding:11px 14px;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-family:'Poppins',sans-serif;font-size:14px;color:var(--text-dark);background:#fafcff;transition:border-color .2s;}
 .form-input:focus{outline:none;border-color:var(--text);background:#fff;}
@@ -335,6 +335,22 @@ body{ padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inse
   .ops-grid, .ops-grid-3{grid-template-columns:1fr;}
   .ops-grid > *, .ops-grid-3 > *{min-width:0;}
 }
+/* Responsive-overflow sweep (2026-12-02, own copy of user.html's identical
+   fix — zero-shared-code rule) — a number of admin screens use an
+   inline-styled display:grid row (2/3/4 equal columns, sometimes plus one
+   or more auto-width columns) with no collapse at phone widths, which
+   either squeezed a native <input type="date">/<select>'s own intrinsic
+   minimum width past its track or simply left columns too narrow for
+   their content, overflowing the page sideways. .rg-mobile-stack is a
+   shared marker class (added alongside each offending div's existing
+   inline style/class, never replacing it) that forces a single column at
+   phone widths — !important is required here because it is overriding an
+   inline style attribute, which inline-style-less CSS can never do by
+   specificity alone. Desktop (>600px) is completely unchanged. */
+@media(max-width:600px){
+  .rg-mobile-stack{grid-template-columns:1fr!important;}
+  .rg-mobile-stack > *{min-width:0;}
+}
 .stat-card{background:var(--card);border-radius:var(--r);border:1px solid var(--border);padding:20px;box-shadow:var(--shadow);transition:transform .2s,box-shadow .2s;}
 .stat-card:hover{transform:translateY(-2px);box-shadow:var(--sh-md);}
 
@@ -403,8 +419,16 @@ body{ padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inse
    keeps its original --cream background untouched. */
 #admin-my-roadmap-section{background:#FDF3D3;}
 .roadmap-title{font-family:'Poppins',sans-serif;font-size:15px;color:var(--text-dark);margin-bottom:14px;}
-.roadmap-phase{margin-bottom:14px;}
+.roadmap-phase{margin-bottom:14px;min-width:0;}
 .roadmap-phase-title{font-size:12px;font-weight:700;color:var(--btn);margin-bottom:8px;text-transform:uppercase;letter-spacing:.06em;}
+.roadmap-phases-grid{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:16px;}
+/* Mobile overflow fix (own copy, zero-shared-code rule with user.html):
+   the 4 equal-width phase columns never collapsed at phone widths,
+   blowing the page out sideways. One column at phone widths, same
+   convention as .ops-grid/.ops-grid-3; desktop (>600px) unchanged. */
+@media(max-width:600px){
+  .roadmap-phases-grid{grid-template-columns:1fr;}
+}
 .roadmap-item{display:flex;align-items:flex-start;gap:8px;font-size:12.5px;color:var(--text-mid);margin-bottom:4px;}
 .roadmap-dot{width:6px;height:6px;background:var(--text);border-radius:50%;margin-top:5px;flex-shrink:0;}
 /* My Roadmap (admin, 2026-09-01) — same three rules user.html's own My
@@ -980,7 +1004,7 @@ td .td-sub{font-size:11px;color:var(--text-light);margin-top:2px;}
         </div>
         <div class="roadmap-section">
           <div class="roadmap-title">📍 30–60–90 Day Roadmap</div>
-          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;">
+          <div class="rg-mobile-stack" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;">
             <div class="roadmap-phase">
               <div class="roadmap-phase-title">First 14 Days</div>
               <div class="roadmap-item"><div class="roadmap-dot"></div>Account access completed</div>
@@ -1115,7 +1139,7 @@ td .td-sub{font-size:11px;color:var(--text-light);margin-top:2px;}
               <span class="status-badge badge-blue">Admin-set · Suggested</span>
             </div>
             <div style="font-size:13px;color:var(--text-mid);margin-bottom:14px;font-style:italic;">Based on this month's performance, here are suggested focus areas for April:</div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <div class="rg-mobile-stack" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
               <div style="background:var(--card);border-radius:var(--radius-sm);padding:14px;border:1px solid var(--border);">
                 <div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:4px;">🎯 Clear all open revision requests</div>
                 <div style="font-size:12px;color:var(--text-mid);">4 revisions remain from March — schedule them in week 1 of April before new work begins.</div>
@@ -1190,7 +1214,7 @@ td .td-sub{font-size:11px;color:var(--text-light);margin-top:2px;}
         <div class="card" style="margin-bottom:18px;padding:14px 20px;background:var(--cream);border-color:var(--cream-dark);">
           <div style="font-size:13px;color:var(--text-dark);">⚠️ This page outlines exactly what decisions fall within your authority, what needs approval, and what is outside your scope entirely. When in doubt, always escalate.</div>
         </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;">
+        <div class="rg-mobile-stack" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;">
           <!-- Column 1: Authorized -->
           <div>
             <div style="display:flex;align-items:center;gap:8px;padding:10px 14px;background:#e8f8f0;border:1px solid rgba(46,158,110,.25);border-radius:var(--radius-sm);margin-bottom:12px;">
@@ -1318,7 +1342,7 @@ td .td-sub{font-size:11px;color:var(--text-light);margin-top:2px;}
         <div class="card">
           <div class="card-header"><div class="card-title">🏢 Company Overview</div></div>
           <div class="card-body">
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;">
+            <div class="rg-mobile-stack" style="display:grid;grid-template-columns:1fr 1fr;gap:18px;">
               <div><div class="stat-label">Company</div><div id="biz-name-display" style="font-size:15px;font-weight:700;color:var(--text-dark);margin-top:4px;">WebLight Media</div></div>
               <div><div class="stat-label">Industry</div><div id="biz-industry-display" style="font-size:15px;font-weight:700;color:var(--text-dark);margin-top:4px;">Website Design & Online Marketing</div></div>
               <div><div class="stat-label">Weekly Report Due</div><div id="biz-weekly-display" style="font-size:13px;color:var(--text-mid);margin-top:4px;">Every Friday by 5:00 PM</div></div>
@@ -1667,7 +1691,7 @@ td .td-sub{font-size:11px;color:var(--text-light);margin-top:2px;}
            "Open Work by Urgency" donut; see _renderOverviewUrgencyDonut()'s
            own comment for why a shared group/data-key scheme was kept once
            there are two of these on the same page. -->
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;">
+      <div class="rg-mobile-stack" style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;">
         <div class="card" style="margin:0;">
           <div class="card-header" style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;">
             <div>
@@ -1678,7 +1702,7 @@ td .td-sub{font-size:11px;color:var(--text-light);margin-top:2px;}
           </div>
           <div class="card-body" style="display:flex;flex-direction:column;gap:12px;">
             <div id="ov-tasks-urgency-bar-wrap"></div>
-            <div id="ov-tasks-urgency-list" style="display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;"></div>
+            <div class="rg-mobile-stack" id="ov-tasks-urgency-list" style="display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;"></div>
           </div>
         </div>
         <div class="card" style="margin:0;">
@@ -1691,7 +1715,7 @@ td .td-sub{font-size:11px;color:var(--text-light);margin-top:2px;}
           </div>
           <div class="card-body" style="display:flex;flex-direction:column;gap:12px;">
             <div id="ov-services-urgency-bar-wrap"></div>
-            <div id="ov-services-urgency-list" style="display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;"></div>
+            <div class="rg-mobile-stack" id="ov-services-urgency-list" style="display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;"></div>
           </div>
         </div>
       </div>
@@ -1781,7 +1805,7 @@ td .td-sub{font-size:11px;color:var(--text-light);margin-top:2px;}
            state, openChStatDrill() shares Overview's own #ovDrillModal and
            row-rendering (_openDrillModal(), see openOvStatDrill()'s own
            comment) so the two features can never visually drift apart. -->
-      <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin-bottom:18px;">
+      <div class="rg-mobile-stack" style="display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin-bottom:18px;">
         <div class="card ov-stat-card" style="padding:14px 18px;" onclick="openChStatDrill('ok')" title="View the services behind this number">
           <div style="font-size:11px;font-weight:700;color:var(--text-light);text-transform:uppercase;letter-spacing:.06em;">On Track</div>
           <div style="font-size:26px;font-weight:800;color:var(--green);" id="ch-total-ok">0</div>
@@ -1847,8 +1871,8 @@ td .td-sub{font-size:11px;color:var(--text-light);margin-top:2px;}
           <div style="font-size:16px;font-weight:700;color:var(--text-dark);" id="cd-header">Client Directory</div>
           <div style="font-size:12px;color:var(--text-light);margin-top:2px;">Every client on file, active and inactive — click a card to open it in the Tracker</div>
         </div>
-        <div style="display:flex;gap:8px;align-items:center;">
-          <input type="text" id="cdSearchInput" placeholder="Search name, owner, email, or website…" oninput="filterClientDirectory()" style="padding:9px 14px;border:1px solid var(--border);border-radius:8px;font:inherit;font-size:13px;width:280px;">
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <input type="text" id="cdSearchInput" placeholder="Search name, owner, email, or website…" oninput="filterClientDirectory()" style="padding:9px 14px;border:1px solid var(--border);border-radius:8px;font:inherit;font-size:13px;flex:1;min-width:140px;max-width:280px;">
           <button class="btn btn-outline btn-sm" onclick="renderClientDirectory()">↺ Refresh</button>
         </div>
       </div>
@@ -2355,7 +2379,7 @@ td .td-sub{font-size:11px;color:var(--text-light);margin-top:2px;}
         </div>
       </div>
       <!-- Live stats bar -->
-      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:22px;" id="feed-stats-bar">
+      <div class="rg-mobile-stack" style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:22px;" id="feed-stats-bar">
         <div class="card" style="padding:14px 16px;margin:0;text-align:center;">
           <div style="font-size:22px;font-weight:800;color:var(--text-dark);" id="feed-stat-total">0</div>
           <div style="font-size:10px;font-weight:700;color:var(--text-light);text-transform:uppercase;letter-spacing:.07em;">Total Events</div>
@@ -2714,7 +2738,7 @@ td .td-sub{font-size:11px;color:var(--text-light);margin-top:2px;}
           </select>
         </div>
       </div>
-      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px;">
+      <div class="rg-mobile-stack" style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px;">
         <div class="card" style="padding:16px 20px;margin:0;text-align:center;">
           <div style="font-size:26px;font-weight:800;color:var(--orange);" id="to-stat-pending">0</div>
           <div style="font-size:11px;font-weight:700;color:var(--text-light);text-transform:uppercase;letter-spacing:.07em;margin-top:4px;">Pending</div>
@@ -2860,7 +2884,7 @@ td .td-sub{font-size:11px;color:var(--text-light);margin-top:2px;}
 
     <!-- Business Setup -->
     <div id="admin-bizSettings" class="page-section">
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px;">
+      <div class="rg-mobile-stack" style="display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px;">
         <div class="card">
           <div class="card-header"><div class="card-title">🏢 Company Information</div></div>
           <div class="card-body">
@@ -2905,7 +2929,7 @@ td .td-sub{font-size:11px;color:var(--text-light);margin-top:2px;}
       <div class="card" style="margin-bottom:18px;">
         <div class="card-header"><div class="card-title">🔒 Admin Password</div><div class="card-sub">Change the password for your admin account</div></div>
         <div class="card-body">
-          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;align-items:end;">
+          <div class="rg-mobile-stack" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;align-items:end;">
             <div class="form-group" style="margin:0;">
               <label class="form-label">Current Password</label>
               <div style="position:relative;">
@@ -2938,17 +2962,17 @@ td .td-sub{font-size:11px;color:var(--text-light);margin-top:2px;}
         <div class="card-header"><div class="card-title">⛓ Chain of Command</div><div class="card-sub">Shown live on every user's Operations dashboard — changes apply instantly on Save</div></div>
         <div class="card-body">
           <div id="admin-coc-rows">
-            <div class="coc-edit-row" style="display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end;margin-bottom:10px;">
+            <div class="coc-edit-row rg-mobile-stack" style="display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end;margin-bottom:10px;">
               <div class="form-group" style="margin:0"><label class="form-label">Role / Area</label><input class="form-input" value="Billing / Payments" placeholder="e.g. Billing" oninput="scheduleCoCSave()"></div>
               <div class="form-group" style="margin:0"><label class="form-label">Contact Name</label><input class="form-input" value="Jacob Joslin" placeholder="Person or team" oninput="scheduleCoCSave()"></div>
               <button class="btn btn-danger btn-sm" onclick="this.closest('.coc-edit-row').remove();renderCOCPreview()">✕</button>
             </div>
-            <div class="coc-edit-row" style="display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end;margin-bottom:10px;">
+            <div class="coc-edit-row rg-mobile-stack" style="display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end;margin-bottom:10px;">
               <div class="form-group" style="margin:0"><label class="form-label">Role / Area</label><input class="form-input" value="Daily Ops" placeholder="e.g. Daily Ops" oninput="scheduleCoCSave()"></div>
               <div class="form-group" style="margin:0"><label class="form-label">Contact Name</label><input class="form-input" value="Sarah Samy" placeholder="Person or team" oninput="scheduleCoCSave()"></div>
               <button class="btn btn-danger btn-sm" onclick="this.closest('.coc-edit-row').remove();renderCOCPreview()">✕</button>
             </div>
-            <div class="coc-edit-row" style="display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end;margin-bottom:10px;">
+            <div class="coc-edit-row rg-mobile-stack" style="display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end;margin-bottom:10px;">
               <div class="form-group" style="margin:0"><label class="form-label">Role / Area</label><input class="form-input" value="Urgent Issues" placeholder="e.g. Urgent Issues" oninput="scheduleCoCSave()"></div>
               <div class="form-group" style="margin:0"><label class="form-label">Contact Name</label><input class="form-input" value="David Joslin" placeholder="Person or channel" oninput="scheduleCoCSave()"></div>
               <button class="btn btn-danger btn-sm" onclick="this.closest('.coc-edit-row').remove();renderCOCPreview()">✕</button>
@@ -2984,7 +3008,7 @@ td .td-sub{font-size:11px;color:var(--text-light);margin-top:2px;}
           <!-- Add Member panel -->
           <div id="org-add-panel" style="display:none;padding:18px;border-top:1px solid var(--border);background:var(--bg);">
             <div style="font-size:13px;font-weight:700;color:var(--text-dark);margin-bottom:14px;">➕ Add Team Member</div>
-            <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr auto;gap:10px;align-items:end;">
+            <div class="rg-mobile-stack" style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr auto;gap:10px;align-items:end;">
               <div class="form-group" style="margin:0"><label class="form-label">Full Name</label><input class="form-input" id="org-new-name" placeholder="e.g. John Smith"></div>
               <div class="form-group" style="margin:0"><label class="form-label">Job Title</label><input class="form-input" id="org-new-title" placeholder="e.g. Designer"></div>
               <div class="form-group" style="margin:0"><label class="form-label">Level / Color</label>
@@ -3004,7 +3028,7 @@ td .td-sub{font-size:11px;color:var(--text-light);margin-top:2px;}
           <div id="org-edit-panel" style="display:none;padding:18px;border-top:1px solid var(--border);background:var(--bg);">
             <div style="font-size:13px;font-weight:700;color:var(--text-dark);margin-bottom:14px;">✏️ Edit Member</div>
             <input type="hidden" id="org-edit-id">
-            <div style="display:grid;grid-template-columns:1fr 1fr 1fr auto auto;gap:10px;align-items:end;">
+            <div class="rg-mobile-stack" style="display:grid;grid-template-columns:1fr 1fr 1fr auto auto;gap:10px;align-items:end;">
               <div class="form-group" style="margin:0"><label class="form-label">Full Name</label><input class="form-input" id="org-edit-name"></div>
               <div class="form-group" style="margin:0"><label class="form-label">Job Title</label><input class="form-input" id="org-edit-title"></div>
               <div class="form-group" style="margin:0"><label class="form-label">Level / Color</label>
@@ -3068,10 +3092,10 @@ td .td-sub{font-size:11px;color:var(--text-light);margin-top:2px;}
             <!-- Manual Add Form (collapsed by default) -->
             <div id="rm-add-form" style="display:none;margin:12px 18px 0;background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:16px;">
               <div style="font-size:13px;font-weight:700;color:var(--text-dark);margin-bottom:12px;">Add Task Manually</div>
-              <div style="display:grid;grid-template-columns:1fr auto;gap:10px;margin-bottom:10px;">
+              <div class="rg-mobile-stack" style="display:grid;grid-template-columns:1fr auto;gap:10px;margin-bottom:10px;">
                 <input id="rm-add-text" class="form-input" placeholder="Task description…">
               </div>
-              <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px;margin-bottom:12px;">
+              <div class="rg-mobile-stack" style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px;margin-bottom:12px;">
                 <div>
                   <label class="form-label" style="font-size:11px;">Bucket</label>
                   <select id="rm-add-bucket" class="form-select" style="font-size:12px;">
@@ -3116,7 +3140,7 @@ td .td-sub{font-size:11px;color:var(--text-light);margin-top:2px;}
             </div>
 
             <!-- Five bucket columns -->
-            <div class="rm-cols" style="margin:18px 18px 0;grid-template-columns:repeat(5,1fr);">
+            <div class="rm-cols rg-mobile-stack" style="margin:18px 18px 0;grid-template-columns:repeat(5,1fr);">
               <div class="rm-col rm-col-7">
                 <div class="rm-col-head"><span class="rm-col-title">7 Days</span><span class="rm-col-count" id="rm-count-7">0</span></div>
                 <div class="rm-col-body" id="rm-col-7" ondragover="rmDragOver(event)" ondrop="rmDrop(event,'7')" ondragleave="rmDragLeave(event)"></div>
@@ -3608,7 +3632,7 @@ td .td-sub{font-size:11px;color:var(--text-light);margin-top:2px;}
       <input type="hidden" id="tem-id">
       <label class="form-label">Subject</label>
       <input class="form-input" id="tem-subject" placeholder="Task subject">
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px;">
+      <div class="rg-mobile-stack" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px;">
         <div>
           <label class="form-label">Assignee</label>
           <select class="form-input" id="tem-assignee"><option value="">Unassigned</option></select>
@@ -4091,17 +4115,17 @@ td .td-sub{font-size:11px;color:var(--text-light);margin-top:2px;}
       <div id="eu-coc" class="eu-panel" style="display:none;">
         <div style="font-size:13px;color:var(--text-mid);margin-bottom:16px;">Define who this user reports to and escalates urgent issues to. These appear on their Operations dashboard.</div>
         <div id="cocRows">
-          <div class="coc-edit-row" style="display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end;margin-bottom:10px;">
+          <div class="coc-edit-row rg-mobile-stack" style="display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end;margin-bottom:10px;">
             <div class="form-group" style="margin:0"><label class="form-label">Role / Area</label><input class="form-input" value="Billing / Payments" placeholder="e.g. Billing / Payments"></div>
             <div class="form-group" style="margin:0"><label class="form-label">Contact Name</label><input class="form-input" value="Jacob Joslin" placeholder="Contact name"></div>
             <button class="btn btn-danger btn-sm" onclick="this.closest('.coc-edit-row').remove()" style="margin-bottom:0">✕</button>
           </div>
-          <div class="coc-edit-row" style="display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end;margin-bottom:10px;">
+          <div class="coc-edit-row rg-mobile-stack" style="display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end;margin-bottom:10px;">
             <div class="form-group" style="margin:0"><label class="form-label">Role / Area</label><input class="form-input" value="Daily Ops" placeholder="e.g. Daily Ops"></div>
             <div class="form-group" style="margin:0"><label class="form-label">Contact Name</label><input class="form-input" value="Sarah Samy" placeholder="Contact name"></div>
             <button class="btn btn-danger btn-sm" onclick="this.closest('.coc-edit-row').remove()">✕</button>
           </div>
-          <div class="coc-edit-row" style="display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end;margin-bottom:10px;">
+          <div class="coc-edit-row rg-mobile-stack" style="display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end;margin-bottom:10px;">
             <div class="form-group" style="margin:0"><label class="form-label">Role / Area</label><input class="form-input" value="Urgent Issues" placeholder="e.g. Urgent Issues"></div>
             <div class="form-group" style="margin:0"><label class="form-label">Contact Name</label><input class="form-input" value="David Joslin" placeholder="Contact / channel"></div>
             <button class="btn btn-danger btn-sm" onclick="this.closest('.coc-edit-row').remove()">✕</button>
@@ -4149,17 +4173,17 @@ td .td-sub{font-size:11px;color:var(--text-light);margin-top:2px;}
         <div style="margin-bottom:16px;">
           <div style="font-size:12px;font-weight:700;color:var(--green);text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px;">✅ Do's</div>
           <div id="brandDoRows">
-            <div class="brand-edit-row" style="display:grid;grid-template-columns:1fr 1fr auto;gap:10px;margin-bottom:8px;">
+            <div class="brand-edit-row rg-mobile-stack" style="display:grid;grid-template-columns:1fr 1fr auto;gap:10px;margin-bottom:8px;">
               <input class="form-input" value="Always use the client's approved brand color palette" placeholder="Do rule…">
               <input class="form-input" value="No substitutions without written approval" placeholder="Sub-note (optional)">
               <button class="btn btn-danger btn-sm" onclick="this.closest('.brand-edit-row').remove()">✕</button>
             </div>
-            <div class="brand-edit-row" style="display:grid;grid-template-columns:1fr 1fr auto;gap:10px;margin-bottom:8px;">
+            <div class="brand-edit-row rg-mobile-stack" style="display:grid;grid-template-columns:1fr 1fr auto;gap:10px;margin-bottom:8px;">
               <input class="form-input" value="Deliver assets in required file formats" placeholder="Do rule…">
               <input class="form-input" value="PNG, SVG, PDF — ask if unsure" placeholder="Sub-note (optional)">
               <button class="btn btn-danger btn-sm" onclick="this.closest('.brand-edit-row').remove()">✕</button>
             </div>
-            <div class="brand-edit-row" style="display:grid;grid-template-columns:1fr 1fr auto;gap:10px;margin-bottom:8px;">
+            <div class="brand-edit-row rg-mobile-stack" style="display:grid;grid-template-columns:1fr 1fr auto;gap:10px;margin-bottom:8px;">
               <input class="form-input" value="Use royalty-free or licensed images only" placeholder="Do rule…">
               <input class="form-input" value="Source: Unsplash, Adobe Stock, or client-provided" placeholder="Sub-note (optional)">
               <button class="btn btn-danger btn-sm" onclick="this.closest('.brand-edit-row').remove()">✕</button>
@@ -4170,17 +4194,17 @@ td .td-sub{font-size:11px;color:var(--text-light);margin-top:2px;}
         <div>
           <div style="font-size:12px;font-weight:700;color:var(--red);text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px;">🚫 Don'ts</div>
           <div id="brandDontRows">
-            <div class="brand-edit-row" style="display:grid;grid-template-columns:1fr 1fr auto;gap:10px;margin-bottom:8px;">
+            <div class="brand-edit-row rg-mobile-stack" style="display:grid;grid-template-columns:1fr 1fr auto;gap:10px;margin-bottom:8px;">
               <input class="form-input" value="Do NOT use AI-generated images without approval" placeholder="Don't rule…">
               <input class="form-input" value="Always flag AI-generated content" placeholder="Sub-note (optional)">
               <button class="btn btn-danger btn-sm" onclick="this.closest('.brand-edit-row').remove()">✕</button>
             </div>
-            <div class="brand-edit-row" style="display:grid;grid-template-columns:1fr 1fr auto;gap:10px;margin-bottom:8px;">
+            <div class="brand-edit-row rg-mobile-stack" style="display:grid;grid-template-columns:1fr 1fr auto;gap:10px;margin-bottom:8px;">
               <input class="form-input" value="Do NOT share client assets externally" placeholder="Don't rule…">
               <input class="form-input" value="No sharing outside project folder" placeholder="Sub-note (optional)">
               <button class="btn btn-danger btn-sm" onclick="this.closest('.brand-edit-row').remove()">✕</button>
             </div>
-            <div class="brand-edit-row" style="display:grid;grid-template-columns:1fr 1fr auto;gap:10px;margin-bottom:8px;">
+            <div class="brand-edit-row rg-mobile-stack" style="display:grid;grid-template-columns:1fr 1fr auto;gap:10px;margin-bottom:8px;">
               <input class="form-input" value="Do NOT post client work on personal social media" placeholder="Don't rule…">
               <input class="form-input" value="Wait for explicit written approval first" placeholder="Sub-note (optional)">
               <button class="btn btn-danger btn-sm" onclick="this.closest('.brand-edit-row').remove()">✕</button>
@@ -4203,7 +4227,7 @@ td .td-sub{font-size:11px;color:var(--text-light);margin-top:2px;}
       <!-- TAB: Decision Rights -->
       <div id="eu-dr" class="eu-panel" style="display:none;">
         <div style="font-size:13px;color:var(--text-mid);margin-bottom:18px;">Edit what this user is authorized to decide independently, what needs approval, and what is outside their scope. These appear in the 3-column view on their Decision Rights page.</div>
-        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;">
+        <div class="rg-mobile-stack" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;">
 
           <!-- Authorized -->
           <div>
@@ -4301,7 +4325,7 @@ td .td-sub{font-size:11px;color:var(--text-light);margin-top:2px;}
         <div class="color-swatch" style="background:#e05555" onclick="selectSwatch(this)"></div>
       </div>
       <div class="section-divider">UI Size</div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <div class="rg-mobile-stack" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
         <div class="appear-opt" onclick="this.parentElement.querySelectorAll('.appear-opt').forEach(e=>e.classList.remove('selected'));this.classList.add('selected')"><div><div class="appear-opt-name">Small · 88%</div><div class="appear-opt-sub">More content visible</div></div></div>
         <div class="appear-opt selected" onclick="this.parentElement.querySelectorAll('.appear-opt').forEach(e=>e.classList.remove('selected'));this.classList.add('selected')"><div><div class="appear-opt-name">Medium · 100%</div><div class="appear-opt-sub">Balanced default</div></div></div>
         <div class="appear-opt" onclick="this.parentElement.querySelectorAll('.appear-opt').forEach(e=>e.classList.remove('selected'));this.classList.add('selected')"><div><div class="appear-opt-name">Large · 113%</div><div class="appear-opt-sub">High-res displays</div></div></div>
@@ -5169,7 +5193,7 @@ function loadAdminCoC(){
   const container = document.getElementById('admin-coc-rows');
   if(container){
     container.innerHTML = saved.map(({role,name})=>`
-      <div class="coc-edit-row" style="display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end;margin-bottom:10px;">
+      <div class="coc-edit-row rg-mobile-stack" style="display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end;margin-bottom:10px;">
         <div class="form-group" style="margin:0"><label class="form-label">Role / Area</label><input class="form-input" value="${role.replace(/"/g,'&quot;')}" placeholder="e.g. Billing" oninput="scheduleCoCSave()"></div>
         <div class="form-group" style="margin:0"><label class="form-label">Contact Name</label><input class="form-input" value="${name.replace(/"/g,'&quot;')}" placeholder="Person or team" oninput="scheduleCoCSave()"></div>
         <button class="btn btn-danger btn-sm" onclick="this.closest('.coc-edit-row').remove();renderCOCPreview()">✕</button>
@@ -8839,7 +8863,7 @@ function renderMyRoadmapAdmin(){
       : `${overdue.length} overdue item${overdue.length===1?'':'s'} out of ${totalOpen} — may be worth revisiting your scheduling and prioritization.`;
 
   const listHtml = `
-    <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:16px;">
+    <div class="roadmap-phases-grid">
       <div class="roadmap-phase${overdue.length?' active-phase':''}">
         <div class="roadmap-phase-title">NEXT 7 DAYS</div>
         ${overdue.length?`<div style="font-size:10px;font-weight:700;color:var(--red);margin-bottom:6px;">${overdue.length} overdue</div>`:''}
@@ -12194,7 +12218,7 @@ function _renderTaDupReview(){
     const willEscalateDone = primary.status!=='Done' && dup.status==='Done';
     return `<div style="border:1px solid var(--border);border-radius:8px;padding:12px 14px;margin-bottom:10px;">
       <div style="font-size:12px;color:var(--text-light);margin-bottom:8px;">Same assignee (${escHtmlAdmin(_taPersonNameFor(primary.assigneeId))}) — these two look like the same task:</div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
+      <div class="rg-mobile-stack" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
         <div style="border:1px solid var(--border);border-radius:6px;padding:8px 10px;">
           <div style="font-size:10px;font-weight:700;color:var(--green,#2e9e6e);text-transform:uppercase;">Keep</div>
           <div style="font-weight:600;">${escHtmlAdmin(primary.subject||'')}</div>
@@ -16499,7 +16523,7 @@ function renderPlatformsList(){
     return;
   }
   wrap.innerHTML = platforms.map((p,i)=>`
-    <div class="platform-row" data-pid="${p.id}" style="display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:10px;align-items:center;padding:10px 14px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);">
+    <div class="platform-row rg-mobile-stack" data-pid="${p.id}" style="display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:10px;align-items:center;padding:10px 14px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);">
       <input class="form-input" style="margin:0;" placeholder="Platform name *" value="${escHtml(p.name)}" oninput="updatePlatformField('${p.id}','name',this.value)" required>
       <input class="form-input" style="margin:0;" placeholder="Category (e.g. CRM, Design)" value="${escHtml(p.category||'')}" oninput="updatePlatformField('${p.id}','category',this.value)">
       <input class="form-input" style="margin:0;" placeholder="Login URL (optional)" value="${escHtml(p.url||'')}" oninput="updatePlatformField('${p.id}','url',this.value)">
@@ -16769,7 +16793,7 @@ function renderNewUserCredRows(){
         <span style="font-size:13px;font-weight:700;color:var(--text-dark);flex:1;">${escHtml(p.name)}</span>
         <span style="font-size:10px;color:var(--text-light);background:var(--card);border:1px solid var(--border);border-radius:6px;padding:2px 8px;">${escHtml(p.category||'')}</span>
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <div class="rg-mobile-stack" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
         <input class="form-input" style="font-size:12px;" placeholder="Username / Email" data-cred-platform="${escHtml(p.id)}" data-cred-field="username" id="cred_${p.id}_user">
         <input class="form-input" style="font-size:12px;" placeholder="Password / Access key" data-cred-platform="${escHtml(p.id)}" data-cred-field="password" id="cred_${p.id}_pass" type="password">
       </div>
