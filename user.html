@@ -38,7 +38,7 @@ window.addEventListener('appinstalled', function(){
      token every "light surface" element already reads from (card-body
      sub-panels, pulse-user, coc-item, etc.) — this one edit re-tints all
      of them consistently, with no selector/markup touched. */
-  --bg: #F4F6FA;
+  --bg: #EEF2F8;
   --bg2: #E8F1FC;
   --card: #FFFFFF;
   --sidebar: #1A3A6E;
@@ -58,8 +58,8 @@ window.addEventListener('appinstalled', function(){
   --cream-dark: #FBE59A;
   --border: rgba(46,93,166,0.14);
   --border-hover: rgba(46,93,166,0.32);
-  --shadow: 0 2px 12px rgba(26,58,110,0.08);
-  --shadow-md: 0 4px 24px rgba(26,58,110,0.13);
+  --shadow: 0 6px 20px rgba(26,58,110,.16);
+  --shadow-md: 0 16px 40px rgba(26,58,110,.24);
   --red: #e05555;
   --green: #22A06B;
   --orange: #d97706;
@@ -93,8 +93,8 @@ window.addEventListener('appinstalled', function(){
   /* --sh equals the existing --shadow value verbatim (new canonical name
      only); --sh-md is a genuinely new, softer/larger elevated shadow —
      see the navy-theme override below for why both are repeated there. */
-  --sh: 0 2px 12px rgba(26,58,110,.08);
-  --sh-md: 0 10px 34px rgba(26,58,110,.14);
+  --sh: 0 6px 20px rgba(26,58,110,.16);
+  --sh-md: 0 16px 40px rgba(26,58,110,.24);
   --r: 18px;
   --radius-sm: 12px;
 }
@@ -113,8 +113,8 @@ window.addEventListener('appinstalled', function(){
   --bg:#1A3A6E;--bg2:#234A82;--card:#20447A;--sidebar:#152F5C;
   --text:#FFFFFF;--text-dark:#FFFFFF;--text-mid:#C9D9EF;--text-light:#93B0D9;
   --border:rgba(255,255,255,0.15);--border-hover:rgba(255,255,255,0.3);
-  --shadow:0 2px 12px rgba(0,0,0,0.35);--shadow-md:0 4px 24px rgba(0,0,0,0.45);
-  --sh:0 2px 12px rgba(0,0,0,0.35);--sh-md:0 10px 34px rgba(0,0,0,0.5);
+  --shadow:0 6px 20px rgba(0,0,0,.45);--shadow-md:0 16px 40px rgba(0,0,0,.55);
+  --sh:0 6px 20px rgba(0,0,0,.45);--sh-md:0 16px 40px rgba(0,0,0,.55);
 }
 *{box-sizing:border-box;margin:0;padding:0;}
 /* Floating redesign (Part B) — airy, faintly-tinted page background: the
@@ -124,7 +124,7 @@ window.addEventListener('appinstalled', function(){
    flat white/grey, matching the mockup's feel. Scrolls with the page
    (no background-attachment:fixed) — simpler and avoids any mobile Safari
    fixed-background scroll jank for a purely decorative effect. */
-body{font-family:'Poppins',sans-serif;background:linear-gradient(160deg,var(--bg) 0%,var(--bg2) 100%),radial-gradient(ellipse 900px 700px at 0% 0%,rgba(26,58,110,.05),transparent 60%),radial-gradient(ellipse 900px 700px at 100% 100%,rgba(245,176,0,.06),transparent 60%);background-blend-mode:normal;color:var(--text);min-height:100vh;overflow-x:hidden;}
+body{font-family:'Poppins',sans-serif;background:linear-gradient(160deg,var(--bg) 0%,var(--bg2) 100%),radial-gradient(ellipse 900px 700px at 0% 0%,rgba(26,58,110,.09),transparent 60%),radial-gradient(ellipse 900px 700px at 100% 100%,rgba(245,176,0,.11),transparent 60%);background-blend-mode:normal;color:var(--text);min-height:100vh;overflow-x:hidden;}
 
 /* ── PWA (Option 1) — phone polish — hand-duplicated from index.html's
    identical copy, zero-shared-code rule. ── */
@@ -321,9 +321,9 @@ body{ padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inse
 .card-header{padding:18px 22px 0;display:flex;align-items:center;justify-content:space-between;}
 .card-title{font-family:'Poppins',sans-serif;font-size:16px;color:var(--text-dark);}
 .card-sub{font-size:12px;color:var(--text-light);margin-top:2px;}
-.card-body{padding:20px 24px;}
-.ops-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px;}
-.ops-grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px;margin-bottom:20px;}
+.card-body{padding:25px 30px;}
+.ops-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:24px;}
+.ops-grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:24px;margin-bottom:24px;}
 /* Mobile audit (2026-10-26) — .ops-grid's 2-column layout (and .ops-grid-3's
    3-column one, same family) never collapsed at phone widths, squeezing
    Chain of Command's .coc-item rows into a track too narrow for their
@@ -349,7 +349,7 @@ body{ padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inse
   .rg-mobile-stack{grid-template-columns:1fr!important;}
   .rg-mobile-stack > *{min-width:0;}
 }
-.stat-card{background:var(--card);border-radius:var(--r);border:1px solid var(--border);padding:20px;box-shadow:var(--shadow);transition:transform .2s,box-shadow .2s;}
+.stat-card{background:var(--card);border-radius:var(--r);border:1px solid var(--border);padding:25px;box-shadow:var(--shadow);transition:transform .2s,box-shadow .2s;}
 .stat-card:hover{transform:translateY(-2px);box-shadow:var(--sh-md);}
 .stat-label{font-size:11px;font-weight:700;color:var(--text-light);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px;}
 .stat-value{font-family:'Poppins',sans-serif;font-size:28px;background:linear-gradient(135deg,var(--text-dark),var(--accent));-webkit-background-clip:text;background-clip:text;color:transparent;}
@@ -412,14 +412,14 @@ body{ padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inse
 .status-dot.st-overdue{background:var(--red);}
 .status-dot.st-blocked{background:var(--amber);}
 .badge-blue{background:rgba(45,107,182,.1);color:var(--text);}
-.pulse-card{background:var(--card);border-radius:var(--r);border:1px solid var(--border);padding:20px;margin-bottom:18px;box-shadow:var(--sh);}
+.pulse-card{background:var(--card);border-radius:var(--r);border:1px solid var(--border);padding:25px;margin-bottom:18px;box-shadow:var(--sh);}
 .pulse-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
 .pulse-title{font-family:'Poppins',sans-serif;font-size:16px;color:var(--text-dark);}
 .pulse-user{display:flex;align-items:center;gap:12px;background:var(--bg);border-radius:var(--radius-sm);padding:12px 14px;margin-bottom:10px;}
 .pulse-name{font-size:14px;font-weight:700;color:var(--text-dark);}
 .pulse-role{font-size:12px;color:var(--text-light);}
 .pulse-msg{text-align:center;padding:14px;background:rgba(45,107,182,.06);border-radius:var(--radius-sm);font-size:13px;color:var(--text-mid);font-style:italic;}
-.eod-section{background:var(--card);border-radius:var(--r);border:1px solid var(--border);padding:20px;margin-bottom:18px;box-shadow:var(--sh);}
+.eod-section{background:var(--card);border-radius:var(--r);border:1px solid var(--border);padding:25px;margin-bottom:18px;box-shadow:var(--sh);}
 .eod-empty{text-align:center;padding:24px;color:var(--text-light);font-size:13px;}
 .coc-item{display:flex;align-items:center;gap:12px;padding:12px;border-radius:var(--radius-sm);background:var(--bg);margin-bottom:8px;}
 .coc-icon{width:34px;height:34px;border-radius:50%;background:var(--text);display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px;flex-shrink:0;}
@@ -429,7 +429,7 @@ body{ padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inse
 
 .tracker-embed-wrap{background:var(--card);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow);height:calc(100vh - 170px);min-height:520px;}
 .tracker-embed-frame{display:block;width:100%;height:100%;border:none;}
-.roadmap-section{background:var(--cream);border:1px solid var(--cream-dark);border-radius:var(--r);padding:20px;}
+.roadmap-section{background:var(--cream);border:1px solid var(--cream-dark);border-radius:var(--r);padding:25px;}
 /* My Roadmap panel (2026-09-11) — softer yellow than the shared .roadmap-section
    default above, scoped by id (own copy, zero-shared-code rule with index.html). */
 #roadmap-section{background:#FDF3D3;}
