@@ -22,7 +22,7 @@
   /* Floating redesign (Part B) — the mockup's exact airy page-tint value,
      replacing the flatter #F7F7F5. Own copy of user.html/index.html's
      identical change (hand-duplicated per rule #3). */
-  --bg: #F4F6FA;
+  --bg: #EEF2F8;
   --bg2: #E8F1FC;
   --card: #FFFFFF;
   --sidebar: #FFFFFF;
@@ -42,8 +42,8 @@
   --cream-dark: #FBE59A;
   --border: rgba(46,93,166,0.14);
   --border-hover: rgba(46,93,166,0.32);
-  --shadow: 0 2px 12px rgba(26,58,110,0.08);
-  --shadow-md: 0 4px 24px rgba(26,58,110,0.13);
+  --shadow: 0 6px 20px rgba(26,58,110,.16);
+  --shadow-md: 0 16px 40px rgba(26,58,110,.24);
   --red: #e05555;
   --green: #22A06B;
   --orange: #d97706;
@@ -71,8 +71,8 @@
   --amber-t: #FBEBD6;
   --lav: #ECE9FB;
   --lav-ink: #5A4BD1;
-  --sh: 0 2px 12px rgba(26,58,110,.08);
-  --sh-md: 0 10px 34px rgba(26,58,110,.14);
+  --sh: 0 6px 20px rgba(26,58,110,.16);
+  --sh-md: 0 16px 40px rgba(26,58,110,.24);
   --r: 18px;
   --radius-sm: 12px;
 }
@@ -82,7 +82,7 @@
    diagonal wash) — given the airy, faintly-tinted look, gains the SAME
    base diagonal wash plus the two corner radial tints (hand-duplicated
    per rule #3, same literal values as user.html/index.html's copies). */
-body{font-family:'Poppins',sans-serif;background:linear-gradient(160deg,var(--bg) 0%,var(--bg2) 100%),radial-gradient(ellipse 900px 700px at 0% 0%,rgba(26,58,110,.05),transparent 60%),radial-gradient(ellipse 900px 700px at 100% 100%,rgba(245,176,0,.06),transparent 60%);background-blend-mode:normal;color:var(--text);min-height:100vh;overflow-x:hidden;}
+body{font-family:'Poppins',sans-serif;background:linear-gradient(160deg,var(--bg) 0%,var(--bg2) 100%),radial-gradient(ellipse 900px 700px at 0% 0%,rgba(26,58,110,.09),transparent 60%),radial-gradient(ellipse 900px 700px at 100% 100%,rgba(245,176,0,.11),transparent 60%);background-blend-mode:normal;color:var(--text);min-height:100vh;overflow-x:hidden;}
 
 /* ── PWA (Option 1) — phone polish: 16px+ inputs at phone widths prevents
    iOS Safari's auto-zoom-on-focus, same fix as index.html/user.html's
@@ -203,11 +203,11 @@ body{ padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inse
 .card-header{padding:15px 18px 0;display:flex;align-items:center;justify-content:space-between;}
 .card-title{font-family:'Poppins',sans-serif;font-size:14px;color:var(--text-dark);}
 .card-sub{font-size:10px;color:var(--text-light);margin-top:2px;}
-.card-body{padding:14px 18px;}
+.card-body{padding:18px 23px;}
 
 /* ── STAT CARDS ── */
-.stat-row{display:grid;gap:14px;margin-bottom:20px;}
-.stat-card{background:var(--card);border-radius:var(--radius-sm);border:0.5px solid var(--border);padding:16px 18px;box-shadow:var(--sh);transition:transform .18s,box-shadow .18s;flex:1;}
+.stat-row{display:grid;gap:18px;margin-bottom:25px;}
+.stat-card{background:var(--card);border-radius:var(--radius-sm);border:0.5px solid var(--border);padding:20px 23px;box-shadow:var(--sh);transition:transform .18s,box-shadow .18s;flex:1;}
 .stat-card:hover{transform:translateY(-2px);box-shadow:var(--sh-md);}
 /* Clickable Tracker header cards (2026-09-11) — drill into the client list/
    Services Due Soon behind the number, matching the Overview/Client Health
@@ -265,7 +265,7 @@ body{ padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inse
    manual" card below has far more content than the old compact progress
    card: quick-stats row, services mini-list, chain of command, tools &
    access, and the not-permitted chips all need real room). */
-.client-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:18px;grid-auto-flow:dense;}
+.client-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:24px;grid-auto-flow:dense;}
 .client-card{background:var(--card);border:0.5px solid var(--border);border-radius:var(--r);overflow:hidden;cursor:pointer;box-shadow:var(--sh);transition:box-shadow .18s,transform .15s;position:relative;}
 .client-card:hover{box-shadow:var(--sh-md);transform:translateY(-2px);}
 .client-card.inactive-card{opacity:.62;}
@@ -321,7 +321,7 @@ body{ padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inse
 .detail-tabs{display:flex;gap:2px;background:var(--bg2);border-radius:9px;padding:3px;overflow-x:auto;}
 .detail-tab{padding:6px 14px;border-radius:7px;font-size:11px;font-weight:600;cursor:pointer;color:var(--text-mid);transition:all .15s;white-space:nowrap;}
 .detail-tab.active{background:var(--card);color:var(--text);box-shadow:0 1px 5px rgba(45,107,182,.1);}
-.detail-body{padding:18px 22px;}
+.detail-body{padding:23px 28px;}
 
 /* ── PROJECTS ── */
 .project-block{border:0.5px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:13px;}
