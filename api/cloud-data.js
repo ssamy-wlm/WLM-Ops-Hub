@@ -4,13 +4,14 @@
 
 import { detectTaskChanges, enqueueTaskChanges, flushDueTaskNotifications } from './_task-notifications.js';
 import { dualGet, dualPut, blobConfigured } from './_blob-dual.js';
+import { requireSession } from './_auth.js';
 
 const BLOB_PATH = 'wlm-ops-hub/cloud-data.json';
 
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, PUT, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
 
   if (req.method === 'OPTIONS') {
     return res.status(200).end();
@@ -18,6 +19,15 @@ export default async function handler(req, res) {
 
   if (!blobConfigured) {
     return res.status(500).json({ error: 'BLOB_READ_WRITE_TOKEN is not configured on the server. Enable Blob storage for this project in the Vercel dashboard (Storage → Create Database → Blob).' });
+  }
+
+  // This blob is the whole app's data — every client, task, user and admin
+  // record, including passwords. Reading or writing it requires a session
+  // issued by /api/login; without this, anyone with the URL could do either.
+  try {
+    requireSession(req);
+  } catch (err) {
+    return res.status(err.statusCode || 401).json({ error: err.message || 'Not authenticated' });
   }
 
   if (req.method === 'GET') {

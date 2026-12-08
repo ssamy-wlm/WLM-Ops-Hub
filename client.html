@@ -1582,6 +1582,16 @@ function populatePfTypeOptions(selected){
 //  CLOUD SYNC (shared store via /api/cloud-data, same backend as index.html)
 // ═══════════════════════════════════════════════════════
 const CLOUD_DATA_URL = '/api/cloud-data';
+// This page is always embedded (same origin) in index.html or user.html, so
+// it shares their localStorage — including the session token either one
+// stored at login. /api/cloud-data now requires it on every request.
+function _getSessionToken(){ try{ return localStorage.getItem('wl_session_token')||null; }catch(e){ return null; } }
+function cloudFetch(opts={}){
+  const tok=_getSessionToken();
+  const headers={...(opts.headers||{})};
+  if(tok) headers['Authorization']='Bearer '+tok;
+  return fetch(CLOUD_DATA_URL,{...opts,headers});
+}
 
 // Dedupe-by-id union of a cloud array and a local array, newest first — mirrors
 // index.html's _mergeCloudArr so feed/activity entries round-trip both ways.
@@ -1601,7 +1611,7 @@ function _mergeCloudArr(cloudArr, localArr, limit=200){
 let _cloudPushTimer=null;
 async function _doCloudPush(){
   try{
-    const r0=await fetch(CLOUD_DATA_URL,{cache:'no-store'});
+    const r0=await cloudFetch({cache:'no-store'});
     const cur=r0.ok?((await r0.json())?.record||{}):{};
     // Merge onto the freshest cloud copy, only letting OUR locally-dirty records
     // win (see _mergeClientsLocalOntoCloud above) — not the whole local cache.
@@ -1614,7 +1624,7 @@ async function _doCloudPush(){
     // admin Recent Activity feed sees updates from every user, not just admin.
     const mergedFeed=_mergeCloudArr(cur.feed, db(CL_KEYS.liveFeed)||[], 100);
     cur.feed=mergedFeed;
-    await fetch(CLOUD_DATA_URL,{
+    await cloudFetch({
       method:'PUT',
       headers:{'Content-Type':'application/json'},
       body:JSON.stringify(cur)
@@ -1640,7 +1650,7 @@ document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState=
 window.addEventListener('pagehide', _flushCloudPush);
 async function _pullClientsFromCloud(){
   try{
-    const r=await fetch(CLOUD_DATA_URL,{cache:'no-store'});
+    const r=await cloudFetch({cache:'no-store'});
     if(!r.ok) return;
     const rec=(await r.json())?.record||{};
     if(rec.clients&&Array.isArray(rec.clients)&&rec.clients.length){

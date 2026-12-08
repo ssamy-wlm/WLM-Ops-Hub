@@ -2753,28 +2753,16 @@ const users = [
 ];
 
 // ── LOGIN ──
-// admin credentials — update as needed
-const ADMIN_CREDENTIALS = [
-  {email:'ssamy@weblightmedia.com', password:'1234567'}
-];
-
+// Credentials are no longer checked here or anywhere else in the browser —
+// this stub is intentionally minimal; the real check is a server-side call
+// to /api/login in window.doLogin below (which overrides this). DO NOT add
+// a credential check here — it would mean a password sitting in the page
+// source again, which is exactly what this replaced.
 function doLogin(){
-  // This stub is intentionally minimal — the full async implementation is defined
-  // later as window.doLogin (which overrides this) and handles cloud admin lookup,
-  // dynamic admin accounts, and stored user accounts. DO NOT add catch-all fallbacks
-  // here or they will intercept logins before the cloud check runs.
   const email = document.getElementById('loginEmail').value.trim().toLowerCase();
   const pass  = document.getElementById('loginPassword').value;
   const errEl = document.getElementById('loginError');
   if(!email||!pass){errEl.style.display='block';return;}
-  // Only match the single hardcoded primary admin — everything else goes to window.doLogin
-  const _primaryPw = localStorage.getItem('wl_primary_admin_pw') || '1234567';
-  if(email==='ssamy@weblightmedia.com' && pass===_primaryPw){
-    errEl.style.display='none'; currentRole='admin'; showAdminApp(); return;
-  }
-  // Show error — the async window.doLogin override will handle all other cases
-  errEl.innerHTML = 'Invalid email or password. <span style="font-size:11px;color:var(--text-light);">Need access? Contact your admin.</span>';
-  errEl.style.display='block';
 }
 
 function showAdminApp(){
@@ -2812,6 +2800,7 @@ function logout(){
   document.getElementById('userApp').classList.remove('visible');
   document.getElementById('adminApp').classList.remove('visible');
   try{ localStorage.removeItem('wl_admin_session'); }catch(e){}
+  _setSessionToken(null);
 }
 
 function initUserApp(){
@@ -5049,7 +5038,7 @@ function _emailUserAssignment(userId, title, body){
     if(!u || !u.email) return;
     fetch('/api/send-assignment-email', {
       method: 'POST',
-      headers: {'Content-Type':'application/json'},
+      headers: {'Content-Type':'application/json', 'Authorization': 'Bearer '+(_getSessionToken()||'')},
       body: JSON.stringify({
         to: u.email,
         name: (u.name||'').split(' ')[0],
@@ -5070,7 +5059,7 @@ async function sendTestAssignmentEmail(){
   try{
     const res = await fetch('/api/send-assignment-email', {
       method: 'POST',
-      headers: {'Content-Type':'application/json'},
+      headers: {'Content-Type':'application/json', 'Authorization': 'Bearer '+(_getSessionToken()||'')},
       body: JSON.stringify({
         to, name: 'there',
         title: 'Test notification from WebLight Ops Hub',
@@ -5931,7 +5920,11 @@ function _assignBrightwheelExportToAbby(){
   }
 }
 
-// Override the existing doLogin to log activity and check stored users
+// Override the existing doLogin to log activity and check stored users.
+// Was: compared the typed password against a hardcoded admin password (and,
+// for everyone else, against the cloud blob) entirely in the browser. Now:
+// the server (/api/login) is the one place that checks a credential, and
+// issues the session token every /api/cloud-data call needs.
 window.doLogin = async function(){
   const email = document.getElementById('loginEmail').value.trim().toLowerCase();
   const pass  = document.getElementById('loginPassword').value;
@@ -5939,73 +5932,51 @@ window.doLogin = async function(){
   const btn   = document.querySelector('#loginScreen .btn-primary');
   if(!email||!pass){ errEl.style.display='block'; return; }
 
-  // ── Check hardcoded admin FIRST (no cloud needed) ──
-  const _primaryPw = localStorage.getItem('wl_primary_admin_pw') || '1234567';
-  const ADMIN_CREDS = [{email:'ssamy@weblightmedia.com', password:_primaryPw, name:'Sarah Samy'}];
-  const hardcodedAdmin = ADMIN_CREDS.find(c => c.email===email && c.password===pass);
-  if(hardcodedAdmin){
-    errEl.style.display='none';
-    // Pull latest cloud data before showing UI so all panels are up to date immediately
-    if(cloudIsConfigured()){
-      if(btn){ btn.textContent='Signing in…'; btn.disabled=true; }
-      await cloudPullAll(true);
-      if(btn){ btn.textContent='Sign In →'; btn.disabled=false; }
-    }
+  errEl.style.display='none';
+  if(btn){ btn.textContent='Signing in…'; btn.disabled=true; }
+
+  let data;
+  try{
+    const r = await fetch('/api/login', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ email, password: pass })
+    });
+    data = await r.json().catch(()=>({}));
+    if(!r.ok || !data.ok) throw new Error('bad credentials');
+  }catch(e){
+    if(btn){ btn.textContent='Sign In →'; btn.disabled=false; }
+    errEl.innerHTML = 'Invalid email or password. <span style="font-size:11px;color:var(--text-light);">Need access? Contact your admin.</span>';
+    errEl.style.display='block';
+    return;
+  }
+  _setSessionToken(data.token);
+
+  if(data.role==='admin'){
     currentRole='admin';
-    currentAdminInfo = {email:'ssamy@weblightmedia.com', name:'Sarah Samy', title:'Operations Manager'};
-    logActivity('login','Admin (Sarah Samy)','Admin signed in','admin panel');
+    currentAdminInfo = {email:data.email, name:data.name||'Admin', title:data.title||''};
+    if(data.id){
+      // Store level so session restore can apply restrictions — the
+      // primary/master admin has no id and no restrictions to apply.
+      try{ localStorage.setItem('wl_admin_session', JSON.stringify({role:'admin', level:data.level||'admin', adminId:data.id, ts:Date.now()})); }catch(e){}
+    }
+    if(cloudIsConfigured()){ await cloudPullAll(true); }
+    if(btn){ btn.textContent='Sign In →'; btn.disabled=false; }
+    logActivity('login', `Admin (${currentAdminInfo.name})`, 'Admin signed in', 'admin panel');
     showAdminApp();
     setTimeout(()=>_updateSidebarForAdmin(currentAdminInfo), 50);
-    startLiveSync('owner');
+    if(data.id) setTimeout(()=>applyAdminRoleRestrictions(data.level||'admin', currentAdminInfo), 100);
+    startLiveSync(data.level || (data.id ? 'admin' : 'owner'));
     return;
   }
 
-  // ── For all other logins, sync from cloud first ──
-  if(btn){ btn.textContent='Signing in…'; btn.disabled=true; }
-  errEl.style.display='none';
   if(cloudIsConfigured()){ await cloudPullUsers(true); }
   if(btn){ btn.textContent='Sign In →'; btn.disabled=false; }
-
-  // Dynamic admins (synced from cloud)
-  // If the pull failed or the local DB is still empty, do a direct fallback fetch
-  let storedAdmins = dbGet(DB_KEYS.admins)||[];
-  if(!storedAdmins.length && cloudIsConfigured()){
-    try{
-      const fb = await fetch(CLOUD_DATA_URL, {cache:'no-store'});
-      if(fb.ok){
-        const fd = await fb.json();
-        const cloudAdmins = fd?.record?.admins || [];
-        if(cloudAdmins.length){ dbSet(DB_KEYS.admins, cloudAdmins); storedAdmins = cloudAdmins; }
-      }
-    }catch(e){}
-  }
-  const dynamicAdmin = storedAdmins.find(a => a.email.toLowerCase()===email && a.password===pass);
-  if(dynamicAdmin){
-    errEl.style.display='none';
-    currentRole='admin';
-    currentAdminInfo = {email: dynamicAdmin.email, name: dynamicAdmin.name||'Admin', title: dynamicAdmin.title||''};
-    logActivity('login',`Admin (${dynamicAdmin.name||'Admin'})`,'Admin signed in','admin panel');
-    // Store level so session restore can apply restrictions
-    try{ localStorage.setItem('wl_admin_session', JSON.stringify({role:'admin', level:dynamicAdmin.level||'admin', adminId:dynamicAdmin.id, ts:Date.now()})); }catch(e){}
-    showAdminApp();
-    setTimeout(()=>_updateSidebarForAdmin(dynamicAdmin), 50);
-    setTimeout(()=>applyAdminRoleRestrictions(dynamicAdmin.level||'admin', dynamicAdmin), 100);
-    startLiveSync(dynamicAdmin.level||'admin');
-    return;
-  }
-  // Stored users (synced from cloud)
   const storedUsers = dbGet(DB_KEYS.users)||[];
-  const storedUser = storedUsers.find(u => u.email.toLowerCase()===email && u.password===pass);
-  if(storedUser){
-    errEl.style.display='none';
-    currentRole='user';
-    currentUserData = storedUser;
-    logActivity('login', storedUser.name, 'User signed in', storedUser.title);
-    showUserApp();
-    return;
-  }
-  errEl.innerHTML = 'Invalid email or password. <span style="font-size:11px;color:var(--text-light);">Need access? Contact your admin.</span>';
-  errEl.style.display='block';
+  const storedUser = storedUsers.find(u => (u.email||'').toLowerCase()===email) || {email:data.email, name:data.name, id:data.id};
+  currentRole='user';
+  currentUserData = storedUser;
+  logActivity('login', storedUser.name||data.name||'User', 'User signed in', storedUser.title||'');
+  showUserApp();
 };
 
 // ── Helper: get the real logged-in user's name (never reads the static DOM placeholder) ──
@@ -6527,6 +6498,19 @@ const CLOUD_DATA_URL = '/api/cloud-data';
 
 function cloudIsConfigured(){ return true; }
 
+// ── Session token, set by doLogin() on a successful /api/login, required by
+// /api/cloud-data (and every other session-gated endpoint) on every request.
+// cloudFetch() is a drop-in replacement for fetch(CLOUD_DATA_URL, ...) that
+// attaches it automatically.
+function _getSessionToken(){ try{ return localStorage.getItem('wl_session_token')||null; }catch(e){ return null; } }
+function _setSessionToken(tok){ try{ if(tok) localStorage.setItem('wl_session_token', tok); else localStorage.removeItem('wl_session_token'); }catch(e){} }
+function cloudFetch(opts={}){
+  const tok = _getSessionToken();
+  const headers = {...(opts.headers||{})};
+  if(tok) headers['Authorization'] = 'Bearer '+tok;
+  return fetch(CLOUD_DATA_URL, {...opts, headers});
+}
+
 function setCloudStatus(msg, type='idle'){
   const el = document.getElementById('cloudSyncStatus');
   if(!el) return;
@@ -6618,7 +6602,7 @@ function _mergeRoadmapArr(cloudArr, localArr, limit=1000){
 // api/backup-cloud-data.js + vercel.json "crons").
 async function exportCloudDataBackup(){
   try{
-    const res = await fetch(CLOUD_DATA_URL, {cache:'no-store'});
+    const res = await cloudFetch({cache:'no-store'});
     if(!res.ok) throw new Error('HTTP '+res.status);
     const data = await res.json();
     const record = data?.record || {};
@@ -6644,7 +6628,7 @@ async function cloudPushAll(silent=false, _retryReduced=false){
     // Pull latest first so we don't overwrite data from other team members
     let cloudRecord = {};
     try {
-      const r0 = await fetch(CLOUD_DATA_URL, {cache:'no-store'});
+      const r0 = await cloudFetch({cache:'no-store'});
       if(r0.ok){ const d=await r0.json(); cloudRecord=d?.record||{}; }
     } catch(e){}
 
@@ -6709,7 +6693,7 @@ async function cloudPushAll(silent=false, _retryReduced=false){
     const body = JSON.stringify(payload);
     console.log('[WLM Cloud] Push payload size:', (body.length/1024).toFixed(1)+'KB');
 
-    const res = await fetch(CLOUD_DATA_URL, {
+    const res = await cloudFetch({
       method: 'PUT',
       headers: {'Content-Type':'application/json'},
       body
@@ -6752,7 +6736,7 @@ async function cloudPushAll(silent=false, _retryReduced=false){
 async function cloudPullAll(silent=false, fromLiveSync=false){
   setCloudStatus('Pulling from cloud…','syncing');
   try {
-    const res = await fetch(CLOUD_DATA_URL, {cache:'no-store'});
+    const res = await cloudFetch({cache:'no-store'});
     if(!res.ok){
       let detail = '';
       try{ const errBody = await res.json(); if(errBody?.error) detail = ': '+errBody.error; }
@@ -9675,7 +9659,7 @@ async function rmExtractTranscript(){
   try{
     const res=await fetch('/api/process-transcript',{
       method:'POST',
-      headers:{'Content-Type':'application/json'},
+      headers:{'Content-Type':'application/json', 'Authorization': 'Bearer '+(_getSessionToken()||'')},
       body:JSON.stringify({
         transcript,
         meeting_name:meetingName||'Untitled Meeting',

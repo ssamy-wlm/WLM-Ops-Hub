@@ -1,4 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
+import { requireSession } from './_auth.js';
 
 const VALID_CATEGORIES = ['hr','finance','security','systems','production','clients','personal','operations','marketing','sales'];
 
@@ -36,7 +37,7 @@ Return ONLY valid JSON, no markdown, no explanation:
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, x-claude-api-key');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
 
   if (req.method === 'OPTIONS') {
     return res.status(200).end();
@@ -46,10 +47,16 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  const apiKeyHeader = req.headers['x-claude-api-key'];
-  const expectedKey  = process.env.CLAUDE_ROADMAP_KEY;
-  if (apiKeyHeader && expectedKey && apiKeyHeader !== expectedKey) {
-    return res.status(403).json({ error: 'Invalid API key' });
+  // The old check — `if (apiKeyHeader && expectedKey && apiKeyHeader !==
+  // expectedKey)` — only ever rejected a WRONG key; the real in-app caller
+  // (index.html) never actually sends this header at all, so the check was
+  // decorative regardless of whether CLAUDE_ROADMAP_KEY was set. Replaced
+  // with the same session check every other admin-only endpoint uses, which
+  // the real caller is already authenticated for.
+  try {
+    requireSession(req);
+  } catch (err) {
+    return res.status(err.statusCode || 401).json({ error: err.message || 'Not authenticated' });
   }
 
   const { transcript, meeting_name, meeting_date } = req.body || {};

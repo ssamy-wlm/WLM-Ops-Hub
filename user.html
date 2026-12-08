@@ -908,6 +908,19 @@ function dbPush(key,item){ const arr=dbGet(key)||[]; arr.unshift(item); dbSet(ke
 const CLOUD_DATA_URL = '/api/cloud-data';
 function cloudIsConfigured(){ return true; }
 
+// ── Session token, set by doLogin() on a successful /api/login, required by
+// /api/cloud-data (and every other session-gated endpoint) on every request.
+// cloudFetch() is a drop-in replacement for fetch(CLOUD_DATA_URL, ...) that
+// attaches it automatically.
+function _getSessionToken(){ try{ return localStorage.getItem('wl_session_token')||null; }catch(e){ return null; } }
+function _setSessionToken(tok){ try{ if(tok) localStorage.setItem('wl_session_token', tok); else localStorage.removeItem('wl_session_token'); }catch(e){} }
+function cloudFetch(opts={}){
+  const tok = _getSessionToken();
+  const headers = {...(opts.headers||{})};
+  if(tok) headers['Authorization'] = 'Bearer '+tok;
+  return fetch(CLOUD_DATA_URL, {...opts, headers});
+}
+
 // Merge two arrays by id, deduplicating, newest first. IDs aren't always numeric
 // (e.g. 'to_'+Date.now()) — pull the embedded timestamp out of the id, or fall back
 // to a time/ts/submittedAt field, so sorting never silently breaks.
@@ -997,7 +1010,7 @@ function _mergeAdminsLocalOntoCloud(cloudAdmins, localAdmins){
 // Fetch latest data from the shared cloud store — pulls users AND all shared data
 async function cloudFetchUsers(){
   try{
-    const res = await fetch(CLOUD_DATA_URL, {cache:'no-store'});
+    const res = await cloudFetch({cache:'no-store'});
     if(!res.ok) return null;
     const data = await res.json();
     const record = data?.record || {};
@@ -1041,7 +1054,7 @@ window.addEventListener('pagehide', _flushCloudPush);
 // Push user-generated data (EODs, goals, feed) to cloud using read-modify-write
 async function cloudPushData(){
   try {
-    const r0 = await fetch(CLOUD_DATA_URL, {cache:'no-store'});
+    const r0 = await cloudFetch({cache:'no-store'});
     if(!r0.ok) return;
     const d = await r0.json();
     const cloudRecord = d?.record || {};
@@ -1062,7 +1075,7 @@ async function cloudPushData(){
       timeOffLedger: _mergeTimeOffLedger(dbGet(DB_KEYS.timeOffLedger)||[], cloudRecord.timeOffLedger),
       clients:  mergedClients,
     };
-    await fetch(CLOUD_DATA_URL, {
+    await cloudFetch({
       method:'PUT',
       headers:{'Content-Type':'application/json'},
       body:JSON.stringify(payload)
@@ -1090,10 +1103,12 @@ let currentUser = null;
 const today = new Date();
 let myGoals = [];
 
-// ADMIN CREDENTIALS (to block admin from logging in here)
-const ADMIN_CREDS = [{email:'ssamy@weblightmedia.com',password:'1234567'}];
-
 // ── LOGIN ──
+// Was: compared the typed password against a hardcoded admin password (to
+// detect and block an admin login here) and, for everyone else, against
+// users pulled from the unauthenticated cloud blob — entirely in the
+// browser. Now: /api/login is the one place that checks a credential, and
+// issues the session token every /api/cloud-data call below needs.
 async function doLogin(){
   const email = document.getElementById('loginEmail').value.trim().toLowerCase();
   const pass  = document.getElementById('loginPassword').value;
@@ -1101,42 +1116,47 @@ async function doLogin(){
   const btn   = document.querySelector('#loginScreen .btn-primary');
   if(!email||!pass){ errEl.style.display='block'; return; }
 
-  // Block admin accounts
-  if(ADMIN_CREDS.some(c=>c.email===email && c.password===pass)){
-    errEl.innerHTML='⚠️ Admin account — please use <a href="index.html" style="color:var(--text);">Admin Panel</a>';
-    errEl.style.display='block'; return;
-  }
-
-  // Show loading state
   if(btn){ btn.textContent='Signing in…'; btn.disabled=true; }
   errEl.style.display='none';
 
-  // 1. Always try to fetch latest user list from cloud (API key is always available)
-  let users = await cloudFetchUsers();
-  // 2. Fallback to local cache if cloud fetch failed
-  if(!Array.isArray(users)){
-    users = dbGet(DB_KEYS.users)||[];
-  }
-
-  // Restore button
-  if(btn){ btn.textContent='Sign In →'; btn.disabled=false; }
-
-  const found = users.find(u=>u.email.toLowerCase()===email && u.password===pass);
-  if(found){
-    errEl.style.display='none';
-    currentUser = found;
-    // ── Persist session across refreshes ──
-    try{ localStorage.setItem('wl_user_session',JSON.stringify({email:found.email,id:found.id,name:found.name,ts:Date.now()})); }catch(e){}
-    if(found.mustChangePassword){
-      showForcedPasswordChange();
-    } else {
-      showApp();
-    }
+  let data;
+  try{
+    const r = await fetch('/api/login', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ email, password: pass })
+    });
+    data = await r.json().catch(()=>({}));
+    if(!r.ok || !data.ok) throw new Error('bad credentials');
+  }catch(e){
+    if(btn){ btn.textContent='Sign In →'; btn.disabled=false; }
+    errEl.innerHTML = '❌ Incorrect email or password. <span style="font-size:11px;">Need access? Contact your admin.</span>';
+    errEl.style.display='block';
     return;
   }
 
-  errEl.innerHTML = '❌ Incorrect email or password. <span style="font-size:11px;">Need access? Contact your admin.</span>';
-  errEl.style.display='block';
+  // Block admin accounts from this portal — same server-verified identity,
+  // just the wrong door.
+  if(data.role==='admin'){
+    if(btn){ btn.textContent='Sign In →'; btn.disabled=false; }
+    errEl.innerHTML='⚠️ Admin account — please use <a href="index.html" style="color:var(--text);">Admin Panel</a>';
+    errEl.style.display='block';
+    return;
+  }
+
+  _setSessionToken(data.token);
+  let users = await cloudFetchUsers();
+  if(!Array.isArray(users)) users = dbGet(DB_KEYS.users)||[];
+  if(btn){ btn.textContent='Sign In →'; btn.disabled=false; }
+
+  const found = users.find(u=>(u.email||'').toLowerCase()===email) || {email:data.email, name:data.name, id:data.id};
+  errEl.style.display='none';
+  currentUser = found;
+  try{ localStorage.setItem('wl_user_session',JSON.stringify({email:found.email,id:found.id,name:found.name,ts:Date.now()})); }catch(e){}
+  if(found.mustChangePassword){
+    showForcedPasswordChange();
+  } else {
+    showApp();
+  }
 }
 
 function showForcedPasswordChange(){
@@ -1185,11 +1205,11 @@ async function submitForcedPasswordChange(){
     btn.textContent='Saving…'; btn.disabled=true;
     const localAdmins = dbGet(DB_KEYS.admins)||[];
     try{
-      const r0 = await fetch(CLOUD_DATA_URL, {cache:'no-store'});
+      const r0 = await cloudFetch({cache:'no-store'});
       const cur = r0.ok ? ((await r0.json())?.record || {}) : {};
       const mergedUsers = _mergeUsersLocalOntoCloud(cur.users, allUsers);
       const mergedAdmins = _mergeAdminsLocalOntoCloud(cur.admins, localAdmins);
-      await fetch(CLOUD_DATA_URL,{
+      await cloudFetch({
         method:'PUT',
         headers:{'Content-Type':'application/json'},
         body: JSON.stringify({...cur, users: mergedUsers, admins: mergedAdmins})
@@ -1216,6 +1236,7 @@ function logout(){
   const name = currentUser?.name || 'User';
   logActivity('nav', name, 'Signed out', '');
   try{ localStorage.removeItem('wl_user_session'); }catch(e){}
+  _setSessionToken(null);
   document.getElementById('loginScreen').style.display='flex';
   document.getElementById('changePasswordScreen').style.display='none';
   document.getElementById('userApp').classList.remove('visible');
@@ -2060,11 +2081,11 @@ async function changeUserPassword(){
   if(cloudIsConfigured()){
     const localAdmins=dbGet(DB_KEYS.admins)||[];
     try{
-      const r0 = await fetch(CLOUD_DATA_URL, {cache:'no-store'});
+      const r0 = await cloudFetch({cache:'no-store'});
       const cur = r0.ok ? ((await r0.json())?.record || {}) : {};
       const mergedUsers = _mergeUsersLocalOntoCloud(cur.users, all);
       const mergedAdmins = _mergeAdminsLocalOntoCloud(cur.admins, localAdmins);
-      await fetch(CLOUD_DATA_URL,{
+      await cloudFetch({
         method:'PUT',
         headers:{'Content-Type':'application/json'},
         body:JSON.stringify({...cur, users:mergedUsers, admins:mergedAdmins})
