@@ -3674,6 +3674,42 @@ Don't relitigate them without an explicit decision from the user.
   feature itself never shows up on the Vercel preview build — verified via
   the unit-test suite's real send-day/recipient/idempotency logic instead,
   per the ticket's own explicit note.
+- Security regression fixed: roadmap mode of `/api/process-transcript`
+  was effectively unauthenticated (2026-12-08 — **merged**, PR #532,
+  `api/process-transcript.js`+`index.html`): this file has two modes;
+  `mode:'taskEmail'` was correctly gated with `requireSession`, but the
+  default ("roadmap") branch only checked an `x-claude-api-key` header
+  against `CLAUDE_ROADMAP_KEY` — `if (apiKeyHeader && expectedKey &&
+  apiKeyHeader !== expectedKey)` only ever rejects a WRONG key, so
+  omitting the header (which the one real caller, `index.html`'s My
+  Roadmap "extract transcript" button, always did) skipped the check
+  entirely. Anyone on the internet could POST a transcript and run it
+  through the paid Gemini API for free — no DB write on this path, so
+  resource/cost abuse, not data exposure. Fixed by replacing the header
+  check with the same `requireSession()` gate `handleTaskEmailMode`
+  already uses (401 on no/invalid session); removed the dead
+  `x-claude-api-key` CORS header entry and `CLAUDE_ROADMAP_KEY` from
+  `.env.example`. Client: the one caller now sends `Authorization:
+  Bearer <token>` via the existing `_opsToken()` helper, same pattern
+  every other authenticated fetch in `index.html` already uses
+  (portal-scoped `wl_ops_token_admin`, rule #4). Verified with a 6-test
+  `node:test` suite against the real, unmodified handler (fake in-memory
+  Supabase client for the session-revocation check, mocked LLM fetch, no
+  live DB/LLM access per rule #11): no session/invalid token/the old
+  header alone → 401, LLM never called; a valid session proceeds
+  normally; taskEmail mode's behavior unchanged (regression) — confirmed
+  via `git stash` that exactly the 3 tests exercising the new gate fail
+  on the pre-fix code. `node --check` + `node --input-type=module
+  --check` (rule #9) clean; inline-JS + div-balance on `index.html`
+  unchanged vs. baseline. **Merged by the repo owner directly on
+  GitHub** shortly after the Vercel preview build finished — this agent's
+  own PR body asked to hold for explicit preview approval per rule #10,
+  but the owner merged before that exchange happened, same pattern as
+  several other PRs in this log (#476/#478/#520). No live DB access
+  (rule #11), so the post-merge check this needs per rule #13 is still
+  outstanding: confirm on production that an unauthenticated POST to
+  `/api/process-transcript` gets a 401, and that the real My Roadmap
+  "extract transcript" flow still works end-to-end while signed in.
 - Open — Phase 2: deferred `salesFunnelLevel`/`earnsCommission` edit-payload
   exclusion (now unblocked by #400); transcript-truncation intake loss;
   assignment-email rate-limiting; error-log pruning (broken `archived_at`
