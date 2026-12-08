@@ -3710,6 +3710,26 @@ Don't relitigate them without an explicit decision from the user.
   outstanding: confirm on production that an unauthenticated POST to
   `/api/process-transcript` gets a 401, and that the real My Roadmap
   "extract transcript" flow still works end-to-end while signed in.
+- Roadmap-mode error-log rows now attribute to the submitting session
+  (2026-12-08 — **merged**, PR #533, `api/process-transcript.js`,
+  logging-only): small follow-up to #532 — that fix resolved a `session`
+  in the roadmap branch via `requireSession`, but its downstream
+  `logError()` calls never passed it, so an error-log row for a failed
+  roadmap transcript recorded only meeting name/date/length, not who
+  submitted it, unlike the taskEmail branch's `logError()` calls, which
+  already pass `session`. Added `session` to every `logError` call in the
+  roadmap branch that runs after it's resolved (the missing-API-key check,
+  the hard-deadline case, the truncated-empty case, the `fallbackUsed`
+  informational log, the generic inner catch, and the outer catch); left
+  the one call inside the `requireSession` try/catch untouched, since
+  `session` isn't resolved yet there. No control flow, status codes, auth
+  gate, or extraction logic changed — pure attribution. `node --check` AND
+  `node --input-type=module --check` (rule #9) both clean; grep-confirmed
+  every in-scope call now passes `session` and the taskEmail branch is
+  byte-for-byte unchanged. No HTML touched, so no div-balance check
+  applies. Held for the owner's normal CODEOWNERS review (auto-merge not
+  enabled, per rule #10) — the automated Claude code review was skipped
+  (org spending cap reached) and the owner merged directly.
 - Open — Phase 2: deferred `salesFunnelLevel`/`earnsCommission` edit-payload
   exclusion (now unblocked by #400); transcript-truncation intake loss;
   assignment-email rate-limiting; error-log pruning (broken `archived_at`
