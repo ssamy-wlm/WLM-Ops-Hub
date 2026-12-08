@@ -1598,7 +1598,7 @@ export default async function handler(req, res) {
   }
 
   if (!process.env.LLM_API_KEY && !process.env.GEMINI_API_KEY) {
-    await logError({ endpoint: 'process-transcript', error: 'LLM_API_KEY (or GEMINI_API_KEY) is not configured on the server.' });
+    await logError({ endpoint: 'process-transcript', error: 'LLM_API_KEY (or GEMINI_API_KEY) is not configured on the server.', session });
     return res.status(500).json({ error: 'LLM_API_KEY (or GEMINI_API_KEY) is not configured on the server.' });
   }
 
@@ -1606,9 +1606,8 @@ export default async function handler(req, res) {
   const resolvedMeetingDate = meeting_date || new Date().toISOString().slice(0, 10);
   // Included on every logError call below so a parse/truncation failure is
   // never silent-and-unidentifiable in the error log — meeting name/date
-  // plus transcript length, not the caller's identity (none of the
-  // logError calls below pass `session`, matching this branch's existing
-  // convention; only the auth check above was added by this fix).
+  // plus transcript length, alongside `session` (added below) for who
+  // submitted it.
   const logContext = { transcriptLength: transcript.length, meetingName: resolvedMeetingName, meetingDate: resolvedMeetingDate };
 
   try {
@@ -1616,19 +1615,19 @@ export default async function handler(req, res) {
     try {
       const raced = await hardDeadlineRace(extractRoadmapTasks(transcript.trim(), resolvedMeetingName, resolvedMeetingDate, 0));
       if (raced === GEMINI_HARD_DEADLINE_SENTINEL) {
-        await logError({ endpoint: 'process-transcript', error: `Hard deadline (${GEMINI_HARD_DEADLINE_MS}ms) reached before the model responded — returning a clean timeout instead of risking a platform-level kill`, extra: logContext });
+        await logError({ endpoint: 'process-transcript', error: `Hard deadline (${GEMINI_HARD_DEADLINE_MS}ms) reached before the model responded — returning a clean timeout instead of risking a platform-level kill`, session, extra: logContext });
         return res.status(504).json({ error: 'This is taking longer than expected — please try again.' });
       }
       result = raced;
     } catch (err) {
       if (err._truncatedEmpty) {
-        await logError({ endpoint: 'process-transcript', error: 'Response truncated by max_tokens with nothing recoverable, even after splitting', extra: { ...logContext, raw: err._rawSnippet } });
+        await logError({ endpoint: 'process-transcript', error: 'Response truncated by max_tokens with nothing recoverable, even after splitting', session, extra: { ...logContext, raw: err._rawSnippet } });
         return res.status(422).json({ error: err.message });
       }
       // logError() reads err.message/err.stack (the real diagnostic) — the
       // friendly swap below is only ever for the HTTP response body a
       // user actually sees, never for what gets recorded in ops_error_log.
-      await logError({ endpoint: 'process-transcript', error: err, extra: { ...logContext, raw: err._rawSnippet } });
+      await logError({ endpoint: 'process-transcript', error: err, session, extra: { ...logContext, raw: err._rawSnippet } });
       return res.status(500).json({ error: err.friendlyMessage || err.message || 'The model returned invalid JSON.' });
     }
 
@@ -1645,6 +1644,7 @@ export default async function handler(req, res) {
         error: result.truncated
           ? 'Response required the chunk/salvage-repair fallback and may be missing content; recovered ' + result.tasks.length + ' raw task(s)'
           : 'Response required chunking (transcript split across multiple model calls) but the merge is complete; recovered ' + result.tasks.length + ' raw task(s)',
+        session,
         extra: logContext,
       });
     }
@@ -1672,7 +1672,7 @@ export default async function handler(req, res) {
     // logError() reads err.message/err.stack (the real diagnostic) — the
     // friendly swap below is only ever for the HTTP response body a user
     // actually sees, never for what gets recorded in ops_error_log.
-    await logError({ endpoint: 'process-transcript', error: err, extra: logContext });
+    await logError({ endpoint: 'process-transcript', error: err, session, extra: logContext });
     return res.status(500).json({ error: err.friendlyMessage || err.message || 'Gemini API call failed' });
   }
 }
