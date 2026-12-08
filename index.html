@@ -19079,7 +19079,7 @@ async function rmExtractTranscript(){
   try{
     const res=await fetch('/api/process-transcript',{
       method:'POST',
-      headers:{'Content-Type':'application/json'},
+      headers:{'Content-Type':'application/json', 'Authorization':'Bearer '+_opsToken()},
       body:JSON.stringify({
         transcript,
         meeting_name:meetingName||'Untitled Meeting',

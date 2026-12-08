@@ -1568,7 +1568,7 @@ ${transcriptText}`;
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, x-claude-api-key, Authorization');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
 
   if (req.method === 'OPTIONS') {
     return res.status(200).end();
@@ -1582,11 +1582,15 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  const apiKeyHeader = req.headers['x-claude-api-key'];
-  const expectedKey  = process.env.CLAUDE_ROADMAP_KEY;
-  if (apiKeyHeader && expectedKey && apiKeyHeader !== expectedKey) {
-    return res.status(403).json({ error: 'Invalid API key' });
-  }
+  // Was an `x-claude-api-key` check against CLAUDE_ROADMAP_KEY — bypassable
+  // by simply omitting the header (the condition is false when
+  // apiKeyHeader is falsy), which the one real caller (index.html) already
+  // did, making this endpoint effectively unauthenticated. Replaced with
+  // the same session gate handleTaskEmailMode uses above.
+  let session;
+  try { session = await requireSession(req); }
+  catch (err) { await logError({ endpoint: 'process-transcript:roadmap', error: err }); return res.status(500).json({ error: err.message }); }
+  if (!session) return res.status(401).json({ error: 'Missing or invalid session' });
 
   const { transcript, meeting_name, meeting_date } = req.body || {};
   if (!transcript || typeof transcript !== 'string' || !transcript.trim()) {
@@ -1601,10 +1605,10 @@ export default async function handler(req, res) {
   const resolvedMeetingName = meeting_name || 'Untitled Meeting';
   const resolvedMeetingDate = meeting_date || new Date().toISOString().slice(0, 10);
   // Included on every logError call below so a parse/truncation failure is
-  // never silent-and-unidentifiable in the error log — there's no session/
-  // submitter identity on this endpoint (see the API-key check above, not a
-  // signed session), so the meeting name/date plus transcript length are
-  // the closest thing to a request "id" available here.
+  // never silent-and-unidentifiable in the error log — meeting name/date
+  // plus transcript length, not the caller's identity (none of the
+  // logError calls below pass `session`, matching this branch's existing
+  // convention; only the auth check above was added by this fix).
   const logContext = { transcriptLength: transcript.length, meetingName: resolvedMeetingName, meetingDate: resolvedMeetingDate };
 
   try {
