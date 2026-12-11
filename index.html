@@ -2465,17 +2465,17 @@ td .td-sub{font-size:11px;color:var(--text-light);margin-top:2px;}
 
       <!-- Extra Hours Policy — super admin / owner only -->
       <div id="ot-policy-panel" class="card" style="margin-bottom:18px;display:none;border:2px solid var(--gold,#F5B000);">
-        <div class="card-header" style="background:linear-gradient(135deg,rgba(250,194,49,.08),rgba(250,194,49,.03));">
+        <div class="card-header" style="background:linear-gradient(135deg,rgba(250,194,49,.08),rgba(250,194,49,.03));cursor:pointer;" onclick="toggleOTPolicyPanel()">
           <div>
-            <div class="card-title">🔒 Overtime Policy</div>
+            <div class="card-title"><span id="ot-policy-chevron" style="display:inline-block;margin-right:6px;">▸</span>🔒 Overtime Policy</div>
             <div class="card-sub">Hours above 40/week are automatically paid at 1.5× the regular rate — visible to Super Admin &amp; Owner only</div>
           </div>
-          <button class="btn btn-primary btn-sm" onclick="saveOTPolicyBtn()">Save Policy</button>
         </div>
-        <div class="card-body">
+        <div class="card-body" id="ot-policy-body" style="display:none;">
           <div style="font-size:12px;color:var(--text-light);margin-bottom:16px;">Any hours above <strong>40/week</strong> are automatically paid at <strong>1.5×</strong> the employee's regular hourly rate.</div>
           <div style="font-size:11px;font-weight:700;color:var(--text-light);text-transform:uppercase;letter-spacing:.07em;margin-bottom:10px;">OT Eligibility Per User</div>
           <div id="ot-user-rates" style="display:flex;flex-direction:column;gap:4px;"></div>
+          <div style="margin-top:16px;text-align:right;"><button class="btn btn-primary btn-sm" onclick="event.stopPropagation();saveOTPolicyBtn()">Save Policy</button></div>
         </div>
       </div>
 
@@ -15237,7 +15237,7 @@ function initPayroll(){
   const canSeeOT = !_adminLevel || _adminLevel==='super' || _adminLevel==='owner';
   const otPanel = document.getElementById('ot-policy-panel');
   if(otPanel) otPanel.style.display = canSeeOT ? 'block' : 'none';
-  if(canSeeOT) initOTPolicyPanel(allUsers);
+  if(canSeeOT){ initOTPolicyPanel(allUsers); _applyOTPolicyCollapsedState(); }
 
   if(!allUsers.length){
     container.innerHTML='<div style="font-size:13px;color:var(--text-light);">No users in system yet. Add users first.</div>';
@@ -15287,6 +15287,25 @@ function initPayroll(){
   }).join('');
   calcPayroll();
   renderSavedPayrolls();
+}
+
+function _otPolicyCollapsedPref(){
+  try{
+    const v = localStorage.getItem('wl_otPolicyCollapsed');
+    return v===null ? true : v==='1';
+  }catch(e){ return true; }
+}
+function _applyOTPolicyCollapsedState(){
+  const collapsed = _otPolicyCollapsedPref();
+  const body = document.getElementById('ot-policy-body');
+  const chevron = document.getElementById('ot-policy-chevron');
+  if(body) body.style.display = collapsed ? 'none' : 'block';
+  if(chevron) chevron.textContent = collapsed ? '▸' : '▾';
+}
+function toggleOTPolicyPanel(){
+  const collapsed = !_otPolicyCollapsedPref();
+  try{ localStorage.setItem('wl_otPolicyCollapsed', collapsed ? '1' : '0'); }catch(e){}
+  _applyOTPolicyCollapsedState();
 }
 
 function initOTPolicyPanel(users){
