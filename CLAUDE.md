@@ -3730,6 +3730,55 @@ Don't relitigate them without an explicit decision from the user.
   applies. Held for the owner's normal CODEOWNERS review (auto-merge not
   enabled, per rule #10) — the automated Claude code review was skipped
   (org spending cap reached) and the owner merged directly.
+- Overtime Policy fixed to always derive OT rate live from payRate × 1.5,
+  never a frozen dollar amount (2026-12-11 — **merged**, PR #534,
+  `index.html`): root-caused against live data — `otPolicy.userOTRate`
+  stored an absolute-dollar OT rate ({ "sarah_ibrahim": 12.75 }, frozen
+  from her old $8.50 × 1.5) that silently overrode the derived
+  `payRate × 1.5` whenever present; her rate is now $9 (OT should be
+  $13.50), but the stored dollar value kept winning. Raising anyone's
+  hourly rate never flowed through to their OT rate. Fixed by stopping
+  all reads/writes of `otPolicy.userOTRate` (payroll-row render,
+  `initOTPolicyPanel`, `saveOTPolicyBtn`) — left inert, not migrated or
+  rewritten on load (rule #2). OT rate is now always `rate * 1.5`,
+  recomputed on every render and every payroll calc. **Per the owner's
+  explicit choice** (asked before implementing): the per-user override
+  was dropped entirely rather than adding a new multiplier key —
+  everyone uses the standard 1.5× derived from their own live `payRate`;
+  the per-user OT on/off toggle is unchanged, and the OT Policy panel's
+  per-user dollar-rate input was removed. `_computePayrollRow` needed no
+  change — already reads the derived value via `data-ot-rate`. The dead
+  `_recreateSarahIbrahim()` seed function's dollar-rate seed line
+  (zero live callers) was confirmed untouched, not reintroduced anywhere
+  live. Grepped `user.html`/`client.html` per rule #3 — no parallel OT/
+  payroll logic exists there. Verified with Playwright against the real
+  file: a user at `payRate: 9` with OT enabled shows $13.50/hr (not
+  $12.75) in both the panel and the payroll row, and a logged 45h week
+  pays exactly `40×9 + 5×13.50 = $427.50`; zero JS errors. `node --check`
+  clean; div-balance unchanged vs. baseline (delta -2, pure JS edit).
+  **Merged by the repo owner directly on GitHub** — this agent's own PR
+  body asked to hold for Sarah's explicit approval per rule #10, but the
+  owner merged before that exchange happened (same pattern as several
+  other PRs in this log); the automated Claude code review was skipped
+  (org spending cap reached). Still needs the post-merge read-only
+  integrity check per rule #13 (a real payroll save writes the derived
+  OT rate, not a stale one) before being considered fully closed.
+- Overtime Policy card made collapsible, default collapsed, so the
+  Payroll Calculator is reachable without scrolling (2026-12-11 —
+  **merged**, PR #535, `index.html`, display-only, built independently
+  and merged ahead of PR #534 above — `main` was then merged into #534's
+  branch, so both landed together): the card-header is now a toggle
+  (`toggleOTPolicyPanel()`) with a chevron (▸ collapsed / ▾ expanded);
+  the "Save Policy" button moved from the header into the card-body, so
+  a collapsed panel is a clean header bar with nothing to act on. Default
+  state is collapsed, persisted per-browser in `localStorage`
+  (`wl_otPolicyCollapsed`, wrapped in try/catch, defaulting to collapsed
+  when unset/unreadable). Pure UI — no change to `saveOTPolicyBtn()` or
+  any OT calculation; the panel still renders only for super/owner
+  (`canSeeOT`). Confirmed post-merge that this composes cleanly with
+  PR #534's rate-derivation fix on the merged `main` (no duplicate
+  function declarations, `node --check` clean, div-balance unchanged at
+  -2).
 - Open — Phase 2: deferred `salesFunnelLevel`/`earnsCommission` edit-payload
   exclusion (now unblocked by #400); transcript-truncation intake loss;
   assignment-email rate-limiting; error-log pruning (broken `archived_at`
