@@ -3779,6 +3779,79 @@ Don't relitigate them without an explicit decision from the user.
   PR #534's rate-derivation fix on the merged `main` (no duplicate
   function declarations, `node --check` clean, div-balance unchanged at
   -2).
+- Payroll run → editable Gmail draft, no Hubstaff, no auto-send
+  (2026-12-14 — **merged**, PR #536, new `api/payroll-*.js`+
+  `lib/gmail*.js`+`lib/payrollXlsx.js`+migration+`index.html`): new
+  Super/CEO-only feature per `spec-payroll-gmail-draft.md` — admin picks
+  a payroll period + employees (or Michael's semi-monthly narrative
+  mode), adds extra expense line items, and the app generates an
+  `.xlsx` breakdown and creates an EDITABLE DRAFT in the admin's own
+  Gmail (Sarah's mailbox, one-time OAuth connect) addressed to David.
+  The app never sends email itself for this feature — Sarah reviews and
+  sends manually from Gmail. Guardrails honored: no page-load writes
+  (every write fires only from an explicit button click — "Load
+  Breakdown" is read-only, "Create Draft" is the one real write in both
+  the team flow and Michael's narrative flow); read-only on existing
+  data (never writes to `ops_clients`/`ops_users`/`ops_admins`/
+  `ops_payroll`, only the two new tables below); the Gmail OAuth refresh
+  token is stored server-side in a new `ops_gmail_credentials` table in
+  Supabase, NOT a Vercel env var, per the owner's explicit correction
+  mid-spec (only the static OAuth app registration,
+  `GOOGLE_OAUTH_CLIENT_ID`/`GOOGLE_OAUTH_CLIENT_SECRET`, are Vercel env
+  vars, matching the `RESEND_API_KEY`/`GEMINI_API_KEY` precedent for a
+  static deploy-time secret); `gmail.compose` scope only (can never read
+  the inbox); every new endpoint is `requireSession`+`tier==='super'`;
+  `ops_payroll_runs`/`ops_payroll_run_expenses` are append-only (same
+  `ops_payroll_guard`-style trigger as the existing `ops_payroll`
+  table), `ops_gmail_credentials` is upsertable by design (reconnecting
+  must overwrite the stored token). New migration
+  `20261214120000_ops_payroll_runs.sql` adds all three tables, document-
+  model convention, RLS enabled/zero policies. `api/payroll-breakdown.js`
+  (read-only) aggregates overlapping weekly `ops_payroll` records for
+  the chosen period (payroll weeks are fixed Mon–Fri and won't align to
+  calendar-month boundaries, so overlap rather than strict containment)
+  and uses each week's own stored rate, never re-derives from current
+  `payRate` (non-retroactivity, rule #8). `api/payroll-run-michael.js`
+  implements Michael's H:MM-to-decimal narrative mode (no `.xlsx`),
+  verified against the spec's own literal examples (16:08h → 16.13,
+  29:40h → 29.67, 7:09h → 7.15). `index.html` gained three new Business
+  Setup/Payroll-tab cards, hidden unless `_adminLevel` is super/owner —
+  pure insertion, zero changes to any existing payroll/business-settings
+  behavior (confirmed via `git diff`: 0 deletion lines against `main`).
+  Verified: `node --input-type=module --check` clean on all 10 new
+  `lib`/`api` files (rule #9); div-balance on `index.html` unchanged vs.
+  baseline (delta -2); a 10-check `node:test` suite against the real,
+  unmocked handlers (fake in-memory Supabase client + mocked Gmail/
+  Google token fetch, no live access per rule #11) covering the full
+  OAuth round trip, the xlsx header/itemized-expenses shape, the
+  breakdown aggregation, both write endpoints' persisted-record shape,
+  and Michael's narrative formatting; a 24-check Playwright suite
+  (role-gating, period-preset date math, expense-row add/remove, write
+  endpoints fire exactly once and only on explicit click, never on
+  tab-open); all 7 pre-existing regression suites from this session's
+  earlier PRs re-run clean (139 checks, 0 failures). **Merged by the
+  repo owner directly on GitHub** shortly after the PR was opened — the
+  PR body asked to hold for Sarah's explicit approval on the Vercel
+  preview per rule #10, but the owner merged before that exchange
+  happened (same pattern as several other PRs in this log). **Still
+  outstanding, flagged per rules #11/#12/#13 — none of which this agent
+  can do itself:** the migration is NOT confirmed applied to
+  production (needs the usual dry-run → apply → Business Setup
+  schema-drift-panel-0-pending cycle from a DB operator). The Google
+  Cloud OAuth app (Gmail API enabled, Web-application OAuth 2.0 Client
+  ID, redirect URI registered, consent screen in "Testing" status with
+  Sarah as sole test user) and the `GOOGLE_OAUTH_CLIENT_ID`/
+  `GOOGLE_OAUTH_CLIENT_SECRET` Vercel env vars are DONE (owner-confirmed
+  2026-12-14) — this agent could not verify either directly (no access
+  to the project's Vercel account from this environment, no live
+  Supabase/Google access per rule #11), so this is the owner's own word,
+  not self-certified. Still needed: a post-merge read-only Supabase
+  integrity check on the first real run
+  (`ops_payroll_runs`/`ops_payroll_run_expenses` row shape, no duplicate
+  Gmail drafts) per rule #13's data-path precedent — and, per rule #12,
+  confirmation that the migration is actually applied before this is
+  fully closed, which depends on the schema-drift panel, not on the
+  OAuth app being ready.
 - Open — Phase 2: deferred `salesFunnelLevel`/`earnsCommission` edit-payload
   exclusion (now unblocked by #400); transcript-truncation intake loss;
   assignment-email rate-limiting; error-log pruning (broken `archived_at`
