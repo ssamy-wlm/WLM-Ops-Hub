@@ -2512,6 +2512,105 @@ td .td-sub{font-size:11px;color:var(--text-light);margin-top:2px;}
         <div class="card-header"><div class="card-title">Saved Weekly Payrolls</div></div>
         <div class="card-body" id="savedPayrollList"><div style="font-size:13px;color:var(--text-light);">No saved payrolls yet.</div></div>
       </div>
+
+      <!-- ══ Payroll run → editable Gmail draft — Super Admin/Owner only. ══
+           Hidden by default, shown from switchAdminTab's 'payroll' branch.
+           Reads existing ops_payroll/ops_users data only (via api/payroll-
+           breakdown.js); the ONLY write is the explicit "Create Gmail
+           Draft" button click (api/payroll-run-create.js). Nothing here
+           runs on load. ── -->
+      <div class="card" id="payroll-run-card" style="margin-top:18px;display:none;">
+        <div class="card-header">
+          <div>
+            <div class="card-title">📧 Payroll Run → Gmail Draft</div>
+            <div class="card-sub">Pick a period and employees, add any extra expenses, then create an editable draft in Gmail — nothing is ever sent automatically</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div style="font-size:11px;font-weight:700;color:var(--text-light);text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px;">Period</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;" id="payrollRunPeriodButtons">
+            <button type="button" class="btn btn-sm btn-outline btn-toggle-active" onclick="setPayrollRunPeriodMode('month')" id="prPeriodBtn-month">Full Month</button>
+            <button type="button" class="btn btn-sm btn-outline" onclick="setPayrollRunPeriodMode('semiA')" id="prPeriodBtn-semiA">Semi-Monthly A (1–15)</button>
+            <button type="button" class="btn btn-sm btn-outline" onclick="setPayrollRunPeriodMode('semiB')" id="prPeriodBtn-semiB">Semi-Monthly B (16–end)</button>
+            <button type="button" class="btn btn-sm btn-outline" onclick="setPayrollRunPeriodMode('custom')" id="prPeriodBtn-custom">Custom Range</button>
+          </div>
+          <div id="prPeriodInputs-month" class="form-row" style="margin-bottom:16px;">
+            <div class="form-group"><label class="form-label">Month</label><input type="month" class="form-input" id="prMonthInput" onchange="renderPayrollRunPeriodSummary()"></div>
+          </div>
+          <div id="prPeriodInputs-semi" style="display:none;margin-bottom:16px;">
+            <div class="form-group" style="max-width:220px;"><label class="form-label">Month</label><input type="month" class="form-input" id="prSemiMonthInput" onchange="renderPayrollRunPeriodSummary()"></div>
+          </div>
+          <div id="prPeriodInputs-custom" class="form-row" style="display:none;margin-bottom:16px;">
+            <div class="form-group"><label class="form-label">Start Date</label><input type="date" class="form-input" id="prCustomStart" onchange="renderPayrollRunPeriodSummary()"></div>
+            <div class="form-group"><label class="form-label">End Date</label><input type="date" class="form-input" id="prCustomEnd" onchange="renderPayrollRunPeriodSummary()"></div>
+          </div>
+          <div id="prPeriodSummary" style="font-size:12px;color:var(--text-mid);margin-bottom:18px;"></div>
+
+          <div style="font-size:11px;font-weight:700;color:var(--text-light);text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px;">Employees in this run</div>
+          <div id="prEmployeeList" style="display:flex;flex-direction:column;gap:6px;margin-bottom:18px;max-height:260px;overflow-y:auto;"></div>
+
+          <div style="font-size:11px;font-weight:700;color:var(--text-light);text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px;">Additional expenses (optional)</div>
+          <div id="prExpenseRows" style="display:flex;flex-direction:column;gap:8px;margin-bottom:10px;"></div>
+          <div class="rg-mobile-stack" style="display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:8px;align-items:end;margin-bottom:18px;">
+            <div class="form-group" style="margin:0;"><label class="form-label">Description</label><input class="form-input" id="prExpDesc" placeholder="e.g. Birthday bonus"></div>
+            <div class="form-group" style="margin:0;"><label class="form-label">Amount</label><input class="form-input" id="prExpAmount" type="number" step="0.01" placeholder="0.00"></div>
+            <div class="form-group" style="margin:0;"><label class="form-label">Category</label><input class="form-input" id="prExpCategory" placeholder="optional"></div>
+            <button class="btn btn-outline btn-sm" style="height:38px;" onclick="addPayrollRunExpenseRow()">+ Add</button>
+          </div>
+
+          <button class="btn btn-outline" onclick="loadPayrollRunBreakdown()">Load Breakdown</button>
+          <div id="prBreakdownPreview" style="margin-top:16px;"></div>
+
+          <div style="margin-top:18px;padding-top:18px;border-top:1px solid var(--border);">
+            <button class="btn btn-primary" id="prCreateDraftBtn" disabled onclick="createPayrollRunDraft()">📧 Create Gmail Draft</button>
+            <div id="prRunStatus" style="font-size:12px;margin-top:10px;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ Michael's semi-monthly narrative timesheet — separate flow,
+           NOT the team table (spec §4b): body + optional screenshots,
+           no .xlsx. Super Admin/Owner only, same hide/show convention. ── -->
+      <div class="card" id="payroll-michael-card" style="margin-top:18px;display:none;">
+        <div class="card-header">
+          <div>
+            <div class="card-title">📝 Michael's Timesheet Email</div>
+            <div class="card-sub">A narrative Gmail draft, not a spreadsheet row — hours are entered manually since his schedule is occasional/irregular</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="form-row" style="margin-bottom:12px;">
+            <div class="form-group">
+              <label class="form-label">Run</label>
+              <div style="display:flex;gap:6px;">
+                <button type="button" class="btn btn-sm btn-outline btn-toggle-active" id="pmRunBtn-A" onclick="setMichaelRunLetter('A')">Run A — 1st–15th</button>
+                <button type="button" class="btn btn-sm btn-outline" id="pmRunBtn-B" onclick="setMichaelRunLetter('B')">Run B — 16th–end</button>
+              </div>
+            </div>
+            <div class="form-group"><label class="form-label">Month (for the email text, e.g. "December")</label><input class="form-input" id="pmMonth" placeholder="December"></div>
+          </div>
+
+          <div style="font-size:11px;font-weight:700;color:var(--text-light);text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px;">Weekly hours</div>
+          <div id="pmWeekRows" style="display:flex;flex-direction:column;gap:8px;margin-bottom:8px;"></div>
+          <button class="btn btn-outline btn-sm" onclick="addMichaelWeekRow()" style="margin-bottom:16px;">+ Add week</button>
+
+          <div class="form-row" style="margin-bottom:12px;">
+            <div class="form-group"><label class="form-label">Final Day date (optional)</label><input type="date" class="form-input" id="pmFinalDate"></div>
+            <div class="form-group"><label class="form-label">Final Day hours : minutes</label>
+              <div style="display:flex;gap:6px;"><input class="form-input" id="pmFinalHours" type="number" min="0" placeholder="H" style="width:70px;"><input class="form-input" id="pmFinalMinutes" type="number" min="0" max="59" placeholder="M" style="width:70px;"></div>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">Holiday/PTO hours</label><input class="form-input" id="pmHolidayHours" type="number" step="0.01" value="0"></div>
+            <div class="form-group"><label class="form-label">Rate ($/hour)</label><input class="form-input" id="pmRate" type="number" step="0.01" value="37"></div>
+          </div>
+
+          <div style="margin-top:18px;padding-top:18px;border-top:1px solid var(--border);">
+            <button class="btn btn-primary" onclick="createMichaelPayrollDraft()">📧 Create Gmail Draft</button>
+            <div id="pmRunStatus" style="font-size:12px;margin-top:10px;"></div>
+          </div>
+        </div>
+      </div>
     </div>
 
     <!-- ══ COMMISSIONS (Phase 1) — Super Admin/Owner exclusive ══ -->
@@ -2918,6 +3017,31 @@ td .td-sub{font-size:11px;color:var(--text-light);margin-top:2px;}
       </div>
       <!-- Notification settings -->
       <div class="card" id="notification-settings-card" style="margin-bottom:18px;"></div>
+      <!-- Payroll → Gmail draft feature settings — Super Admin/Owner only,
+           hidden by default and shown from switchAdminTab's bizSettings
+           branch, same pattern as #security-kill-switch-card above. Reads/
+           writes nothing on its own at load — _payrollInitBizSettingsCard()
+           only ever GETs status; every write (connect, save recipient/CC)
+           is its own explicit button click. -->
+      <div class="card" id="payroll-gmail-settings-card" style="margin-bottom:18px;display:none;">
+        <div class="card-header">
+          <div>
+            <div class="card-title">📧 Payroll — Gmail Draft Settings</div>
+            <div class="card-sub">Connect the Gmail account payroll drafts are created in, and set the default recipient/CC</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div id="payrollGmailStatus" style="display:flex;align-items:center;gap:10px;margin-bottom:16px;padding:12px 14px;background:var(--bg);border-radius:var(--radius-sm);border:1px solid var(--border);">
+            <span style="font-size:13px;color:var(--text-light);">Checking connection…</span>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">Draft recipient (To:)</label><input class="form-input" id="payrollRecipientEmail" placeholder="david@weblightmedia.com" type="email"></div>
+            <div class="form-group"><label class="form-label">CC (optional)</label><input class="form-input" id="payrollCcEmail" placeholder="(none)" type="email"></div>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="savePayrollDraftSettings()">Save Recipient/CC</button>
+          <div id="payrollSettingsSaveStatus" style="font-size:12px;margin-top:8px;"></div>
+        </div>
+      </div>
       <!-- Onboarding tour/tips replay -->
       <div class="card" style="margin-bottom:18px;">
         <div class="card-header"><div class="card-title">👋 Onboarding</div><div class="card-sub">Reset the first-login tour and any dismissed tips for your account</div></div>
@@ -4407,6 +4531,20 @@ function showAdminApp(){
   setTimeout(()=>{ if(typeof updateAdminMsgBadge==='function') updateAdminMsgBadge(); }, 300);
   setTimeout(()=>{ if(typeof updateTaReportedBadge==='function') updateTaReportedBadge(); }, 300);
   setTimeout(()=>{ if(typeof updateRoadmapNavVisibility==='function') updateRoadmapNavVisibility(); }, 200);
+  // One-time check for the Gmail OAuth connect flow's redirect back from
+  // api/payroll-gmail-oauth.js (?gmailConnect=success|error) — a toast only,
+  // never a write; the actual connection was already stored server-side
+  // before this redirect ever happened. Strips the query param immediately
+  // so a later reload of /admin doesn't re-show the same toast.
+  try {
+    const qp = new URLSearchParams(window.location.search);
+    if(qp.has('gmailConnect')){
+      const ok = qp.get('gmailConnect')==='success';
+      showToast(ok ? '✅ Gmail account connected for payroll drafts' : '❌ Gmail connection failed — '+(qp.get('reason')||'see the error log'));
+      const cleanUrl = window.location.pathname + window.location.hash;
+      window.history.replaceState({}, '', cleanUrl);
+    }
+  } catch(e) {}
 }
 
 function showUserApp(){
@@ -4487,6 +4625,7 @@ function switchAdminTab(el, tab){
       const killSwitchCard=document.getElementById('security-kill-switch-card');
       if(killSwitchCard) killSwitchCard.style.display='block';
     }
+    if(typeof _payrollInitBizSettingsCard==='function') _payrollInitBizSettingsCard();
   }
   // Admin Controls — loads the same four panels' data that used to load on
   // bizSettings (Error Log, Pending Migrations/schema drift, Password
@@ -14280,6 +14419,7 @@ window.switchAdminTab = function(el, tab){
   if(tab==='ptoLedger') setTimeout(renderAdminTimeOffLedger, 80);
   if(tab==='myTimeOff') setTimeout(renderAdminMyTimeOff, 80);
   if(tab==='payroll')  setTimeout(initPayroll, 80);
+  if(tab==='payroll')  setTimeout(()=>{ if(typeof _payrollRunInitCards==='function') _payrollRunInitCards(); }, 80);
 };
 
 // ═══════════════════════════════════════════════════════════
@@ -15628,6 +15768,361 @@ function exportPayrollCSV(){
 
 function emailPayrollReport(){
   showToast('📧 Email export — connect email service (Resend/SendGrid) to send payroll reports');
+}
+
+// ═══════════════════════════════════════════════════════════
+// PAYROLL RUN → GMAIL DRAFT (spec-payroll-gmail-draft.md) — Super Admin/
+// Owner only. Reads existing ops_payroll/ops_users data only; the only
+// writes are the explicit "Create Gmail Draft" button clicks (api/payroll-
+// run-create.js / api/payroll-run-michael.js) and the explicit "Save
+// Recipient/CC" click (api/payroll-settings.js). Nothing in this block
+// runs on load/login/sync.
+// ═══════════════════════════════════════════════════════════
+async function _payrollApiFetch(path, opts){
+  const token = _opsToken();
+  const res = await fetch(path, {
+    ...opts,
+    headers: {'Content-Type':'application/json', 'Authorization':'Bearer '+token, ...(opts&&opts.headers||{})},
+  });
+  const json = await res.json().catch(()=>({}));
+  if(!res.ok) throw new Error(json.error || ('HTTP '+res.status));
+  return json;
+}
+
+// ── Business Setup: Gmail connection + recipient/CC settings ──
+async function _payrollInitBizSettingsCard(){
+  const card = document.getElementById('payroll-gmail-settings-card');
+  if(!card) return;
+  const isSuper = _adminLevel==='super' || _adminLevel==='owner';
+  card.style.display = isSuper ? 'block' : 'none';
+  if(!isSuper) return;
+  await refreshPayrollGmailStatus();
+  try {
+    const settings = await _payrollApiFetch('/api/payroll-settings', {method:'GET'});
+    const recEl = document.getElementById('payrollRecipientEmail');
+    const ccEl = document.getElementById('payrollCcEmail');
+    if(recEl) recEl.value = settings.recipientEmail || '';
+    if(ccEl) ccEl.value = settings.ccEmail || '';
+  } catch(e) { /* best-effort load — blank fields are an acceptable degraded state */ }
+}
+
+async function refreshPayrollGmailStatus(){
+  const el = document.getElementById('payrollGmailStatus');
+  if(!el) return;
+  el.innerHTML = '<span style="font-size:13px;color:var(--text-light);">Checking connection…</span>';
+  try {
+    const status = await _payrollApiFetch('/api/payroll-gmail-status', {method:'GET'});
+    if(status.connected){
+      el.innerHTML = `<span style="font-size:18px;">✅</span><div><div style="font-size:13px;font-weight:700;color:var(--text-dark);">Connected — ${escHtmlAdmin(status.googleEmail||'(unknown address)')}</div><div style="font-size:11px;color:var(--text-light);">Payroll drafts will be created in this mailbox.</div></div><button class="btn btn-outline btn-sm" style="margin-left:auto;" onclick="connectPayrollGmail()">Reconnect</button>`;
+    } else {
+      el.innerHTML = `<span style="font-size:18px;">⚠️</span><div><div style="font-size:13px;font-weight:700;color:var(--text-dark);">Not connected</div><div style="font-size:11px;color:var(--text-light);">Connect a Google account before creating any payroll draft.</div></div><button class="btn btn-primary btn-sm" style="margin-left:auto;" onclick="connectPayrollGmail()">Connect Google Account</button>`;
+    }
+  } catch(e) {
+    el.innerHTML = `<span style="font-size:13px;color:var(--red);">Could not check connection status: ${escHtmlAdmin(e.message)}</span>`;
+  }
+}
+
+// Plain navigation (not fetch) — Google's consent screen can't be reached
+// via XHR/fetch, so the session token is passed as a query param here and
+// verified server-side in api/payroll-gmail-oauth.js's own "start connect"
+// leg (see that file's header comment for why a header can't be used).
+function connectPayrollGmail(){
+  const token = _opsToken();
+  if(!token){ showToast('❌ Not signed in'); return; }
+  window.location.href = '/api/payroll-gmail-oauth?session='+encodeURIComponent(token);
+}
+
+async function savePayrollDraftSettings(){
+  const recipientEmail = (document.getElementById('payrollRecipientEmail').value||'').trim();
+  const ccEmail = (document.getElementById('payrollCcEmail').value||'').trim();
+  const statusEl = document.getElementById('payrollSettingsSaveStatus');
+  try {
+    await _payrollApiFetch('/api/payroll-settings', {method:'POST', body: JSON.stringify({recipientEmail, ccEmail})});
+    statusEl.style.color = 'var(--green)';
+    statusEl.textContent = 'Saved ✓';
+    showToast('Payroll draft settings saved ✓');
+  } catch(e){
+    statusEl.style.color = 'var(--red)';
+    statusEl.textContent = '❌ '+e.message;
+  }
+}
+
+// ── Payroll tab: Team Run + Michael's Timesheet cards ──
+let _prPeriodMode = null;
+let _prExpenses = [];
+let _prBreakdown = null;
+let _pmRunLetter = null;
+
+// Hourly/weekly-payroll excludes ownership (David/Jacob, already excluded
+// from initPayroll() above) plus Michael, who has his own narrative-mode
+// card below rather than appearing in this team multi-select at all.
+const PR_EXCLUDED_NAMES = ['david joslin','jacob joslin','michael eruzione'];
+
+function _payrollRunInitCards(){
+  const isSuper = _adminLevel==='super' || _adminLevel==='owner';
+  const runCard = document.getElementById('payroll-run-card');
+  const michaelCard = document.getElementById('payroll-michael-card');
+  if(runCard) runCard.style.display = isSuper ? 'block' : 'none';
+  if(michaelCard) michaelCard.style.display = isSuper ? 'block' : 'none';
+  if(!isSuper) return;
+  if(!_prPeriodMode) setPayrollRunPeriodMode('month');
+  _prRenderEmployeeList();
+  _prRenderExpenseRows();
+  if(!document.querySelectorAll('.pm-week-row').length){ addMichaelWeekRow(); addMichaelWeekRow(); }
+  if(!_pmRunLetter) setMichaelRunLetter('A');
+}
+
+function setPayrollRunPeriodMode(mode){
+  _prPeriodMode = mode;
+  _prBreakdown = null;
+  const createBtn = document.getElementById('prCreateDraftBtn');
+  if(createBtn) createBtn.disabled = true;
+  const previewEl = document.getElementById('prBreakdownPreview');
+  if(previewEl) previewEl.innerHTML = '';
+  ['month','semiA','semiB','custom'].forEach(m=>{
+    const btn = document.getElementById('prPeriodBtn-'+m);
+    if(btn) btn.classList.toggle('btn-toggle-active', m===mode);
+  });
+  const monthWrap = document.getElementById('prPeriodInputs-month');
+  const semiWrap = document.getElementById('prPeriodInputs-semi');
+  const customWrap = document.getElementById('prPeriodInputs-custom');
+  if(monthWrap) monthWrap.style.display = mode==='month' ? '' : 'none';
+  if(semiWrap) semiWrap.style.display = (mode==='semiA'||mode==='semiB') ? '' : 'none';
+  if(customWrap) customWrap.style.display = mode==='custom' ? 'flex' : 'none';
+  renderPayrollRunPeriodSummary();
+}
+
+function _prComputePeriod(){
+  const mode = _prPeriodMode || 'month';
+  if(mode==='month'){
+    const val = (document.getElementById('prMonthInput')||{}).value;
+    if(!val) return null;
+    const [y,m] = val.split('-').map(Number);
+    const lastDay = new Date(y, m, 0).getDate();
+    const label = new Date(y, m-1, 1).toLocaleString('en-US',{month:'long',year:'numeric'})+' (Full month)';
+    return {periodStart: val+'-01', periodEnd: val+'-'+String(lastDay).padStart(2,'0'), periodLabel: label};
+  }
+  if(mode==='semiA' || mode==='semiB'){
+    const val = (document.getElementById('prSemiMonthInput')||{}).value;
+    if(!val) return null;
+    const [y,m] = val.split('-').map(Number);
+    const monthName = new Date(y, m-1, 1).toLocaleString('en-US',{month:'long',year:'numeric'});
+    if(mode==='semiA') return {periodStart: val+'-01', periodEnd: val+'-15', periodLabel: monthName+' — Semi-Monthly A (1–15)'};
+    const lastDay = new Date(y, m, 0).getDate();
+    return {periodStart: val+'-16', periodEnd: val+'-'+String(lastDay).padStart(2,'0'), periodLabel: monthName+' — Semi-Monthly B (16–end)'};
+  }
+  if(mode==='custom'){
+    const start = (document.getElementById('prCustomStart')||{}).value;
+    const end = (document.getElementById('prCustomEnd')||{}).value;
+    if(!start || !end) return null;
+    return {periodStart: start, periodEnd: end, periodLabel: start+' to '+end+' (Custom)'};
+  }
+  return null;
+}
+
+function renderPayrollRunPeriodSummary(){
+  const period = _prComputePeriod();
+  const el = document.getElementById('prPeriodSummary');
+  if(!el) return;
+  el.textContent = period ? ('Period: '+period.periodLabel+' ('+period.periodStart+' to '+period.periodEnd+')') : 'Pick a period above.';
+  _prBreakdown = null;
+  const createBtn = document.getElementById('prCreateDraftBtn');
+  if(createBtn) createBtn.disabled = true;
+}
+
+function _prEligibleEmployees(){
+  return (dbGet(DB_KEYS.users)||[]).filter(u=>u.status==='active' && u.seeded!==true && !PR_EXCLUDED_NAMES.includes((u.name||'').trim().toLowerCase()));
+}
+
+function _prRenderEmployeeList(){
+  const container = document.getElementById('prEmployeeList');
+  if(!container) return;
+  const users = _prEligibleEmployees();
+  if(!users.length){ container.innerHTML = '<div style="font-size:13px;color:var(--text-light);">No eligible active users.</div>'; return; }
+  container.innerHTML = users.map(u=>`<label style="display:flex;align-items:center;gap:8px;font-size:13px;padding:6px 0;border-bottom:1px solid var(--border);cursor:pointer;">
+    <input type="checkbox" class="pr-employee-cb" value="${escHtmlAdmin(u.id)}">
+    <span>${escHtmlAdmin(u.name)} <span style="color:var(--text-light);font-size:11px;">${escHtmlAdmin(u.title||u.role||'')}</span></span>
+  </label>`).join('');
+}
+
+function addPayrollRunExpenseRow(){
+  const descEl = document.getElementById('prExpDesc');
+  const amountEl = document.getElementById('prExpAmount');
+  const categoryEl = document.getElementById('prExpCategory');
+  const desc = (descEl.value||'').trim();
+  const amount = parseFloat(amountEl.value);
+  const category = (categoryEl.value||'').trim();
+  if(!desc || !Number.isFinite(amount)){ showToast('❌ Enter a description and a valid amount'); return; }
+  _prExpenses.push({description: desc, amount, category: category || null});
+  descEl.value=''; amountEl.value=''; categoryEl.value='';
+  _prRenderExpenseRows();
+}
+
+function removePayrollRunExpenseRow(idx){
+  _prExpenses.splice(idx,1);
+  _prRenderExpenseRows();
+}
+
+function _prRenderExpenseRows(){
+  const container = document.getElementById('prExpenseRows');
+  if(!container) return;
+  if(!_prExpenses.length){ container.innerHTML=''; return; }
+  container.innerHTML = _prExpenses.map((x,i)=>`<div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;padding:6px 10px;background:var(--bg);border-radius:var(--radius-sm);">
+    <span>${escHtmlAdmin(x.description)}${x.category?' <span style="color:var(--text-light);">('+escHtmlAdmin(x.category)+')</span>':''}</span>
+    <span style="display:flex;align-items:center;gap:10px;"><strong>$${x.amount.toFixed(2)}</strong><button class="btn btn-sm btn-outline" style="padding:2px 8px;" onclick="removePayrollRunExpenseRow(${i})">✕</button></span>
+  </div>`).join('');
+}
+
+async function loadPayrollRunBreakdown(){
+  const period = _prComputePeriod();
+  if(!period){ showToast('❌ Pick a period first'); return; }
+  const employeeIds = [...document.querySelectorAll('.pr-employee-cb:checked')].map(cb=>cb.value);
+  if(!employeeIds.length){ showToast('❌ Select at least one employee'); return; }
+  const previewEl = document.getElementById('prBreakdownPreview');
+  previewEl.innerHTML = '<div style="font-size:13px;color:var(--text-light);">Loading…</div>';
+  try {
+    const data = await _payrollApiFetch('/api/payroll-breakdown', {method:'POST', body: JSON.stringify({employeeIds, periodStart: period.periodStart, periodEnd: period.periodEnd})});
+    _prBreakdown = data.employees;
+    previewEl.innerHTML = _prRenderBreakdownTable(data);
+    document.getElementById('prCreateDraftBtn').disabled = false;
+  } catch(e){
+    previewEl.innerHTML = `<div style="font-size:13px;color:var(--red);">❌ ${escHtmlAdmin(e.message)}</div>`;
+    document.getElementById('prCreateDraftBtn').disabled = true;
+  }
+}
+
+function _prRenderBreakdownTable(data){
+  const rows = data.employees.map(e=>`<div style="display:flex;justify-content:space-between;font-size:13px;padding:5px 0;border-bottom:1px solid var(--border);">
+    <span>${escHtmlAdmin(e.name||e.userId)}</span>
+    <span>${e.hours||0}h${e.otHours?' + '+e.otHours+'h OT':''} = <strong>$${(e.totalPay||0).toFixed(2)}</strong></span>
+  </div>`).join('');
+  const expensesTotal = _prExpenses.reduce((s,x)=>s+x.amount,0);
+  return `<div style="padding:12px;background:var(--bg);border-radius:var(--radius-sm);">
+    ${rows}
+    <div style="display:flex;justify-content:space-between;font-size:13px;padding-top:8px;margin-top:6px;border-top:1px solid var(--border);"><span>Payroll total</span><strong>$${(data.totalPay||0).toFixed(2)}</strong></div>
+    ${_prExpenses.length?`<div style="display:flex;justify-content:space-between;font-size:13px;"><span>Expenses total</span><strong>$${expensesTotal.toFixed(2)}</strong></div>`:''}
+    <div style="display:flex;justify-content:space-between;font-size:14px;font-weight:800;margin-top:4px;"><span>Grand total</span><span>$${((data.totalPay||0)+expensesTotal).toFixed(2)}</span></div>
+    <div style="font-size:11px;color:var(--text-light);margin-top:6px;">${data.weeksConsidered} saved payroll week(s) considered for this period.</div>
+  </div>`;
+}
+
+async function createPayrollRunDraft(){
+  const period = _prComputePeriod();
+  if(!period || !_prBreakdown){ showToast('❌ Load the breakdown first'); return; }
+  const toEmail = (document.getElementById('payrollRecipientEmail')||{}).value || '';
+  const ccEmail = (document.getElementById('payrollCcEmail')||{}).value || '';
+  const statusEl = document.getElementById('prRunStatus');
+  const btn = document.getElementById('prCreateDraftBtn');
+  btn.disabled = true; const origLabel = btn.textContent; btn.textContent = 'Creating draft…';
+  try {
+    const result = await _payrollApiFetch('/api/payroll-run-create', {method:'POST', body: JSON.stringify({
+      periodLabel: period.periodLabel, periodStart: period.periodStart, periodEnd: period.periodEnd,
+      employees: _prBreakdown, expenses: _prExpenses, toEmail: toEmail.trim(), ccEmail: ccEmail.trim(),
+    })});
+    statusEl.style.color = 'var(--green)';
+    statusEl.innerHTML = `✅ Draft created — <a href="https://mail.google.com/mail/u/0/#drafts" target="_blank" rel="noopener">open Gmail drafts</a> to review and send. Grand total: $${(result.grandTotal||0).toFixed(2)}`;
+    showToast('Gmail draft created ✓');
+  } catch(e){
+    statusEl.style.color = 'var(--red)';
+    statusEl.textContent = '❌ '+e.message;
+  } finally {
+    btn.disabled = false; btn.textContent = origLabel;
+  }
+}
+
+// ── Michael's narrative timesheet card ──
+function setMichaelRunLetter(letter){
+  _pmRunLetter = letter;
+  const btnA = document.getElementById('pmRunBtn-A');
+  const btnB = document.getElementById('pmRunBtn-B');
+  if(btnA) btnA.classList.toggle('btn-toggle-active', letter==='A');
+  if(btnB) btnB.classList.toggle('btn-toggle-active', letter==='B');
+}
+
+function addMichaelWeekRow(){
+  const container = document.getElementById('pmWeekRows');
+  if(!container) return;
+  const row = document.createElement('div');
+  row.className = 'pm-week-row';
+  row.style.cssText = 'display:flex;align-items:center;gap:8px;';
+  row.innerHTML = `<span class="pm-week-label" style="font-size:12px;color:var(--text-light);width:60px;flex-shrink:0;"></span>
+    <input class="form-input pm-week-hours" type="number" min="0" placeholder="Hours" style="width:90px;">
+    <input class="form-input pm-week-minutes" type="number" min="0" max="59" placeholder="Minutes" style="width:90px;">
+    <button class="btn btn-sm btn-outline" style="padding:2px 8px;" onclick="this.closest('.pm-week-row').remove(); _pmRenumberWeekRows();">✕</button>`;
+  container.appendChild(row);
+  _pmRenumberWeekRows();
+}
+
+// Labels are always re-derived from current DOM order, not the order a row
+// was originally added in, so removing an earlier week never leaves a gap
+// (e.g. "Week 1, Week 3" after deleting Week 2).
+function _pmRenumberWeekRows(){
+  document.querySelectorAll('.pm-week-row').forEach((row,i)=>{
+    const label = row.querySelector('.pm-week-label');
+    if(label) label.textContent = 'Week '+(i+1);
+  });
+}
+
+async function createMichaelPayrollDraft(){
+  const runLetter = _pmRunLetter || 'A';
+  const month = (document.getElementById('pmMonth').value||'').trim();
+  if(!month){ showToast('❌ Enter the month (e.g. December)'); return; }
+  const weekRows = [...document.querySelectorAll('.pm-week-row')];
+  const weeks = weekRows.map((row,i)=>({
+    weekNumber: i+1,
+    hours: parseFloat(row.querySelector('.pm-week-hours').value)||0,
+    minutes: parseFloat(row.querySelector('.pm-week-minutes').value)||0,
+  })).filter(w=>w.hours>0 || w.minutes>0);
+  if(!weeks.length){ showToast('❌ Enter at least one week of hours'); return; }
+
+  const finalDateEl = document.getElementById('pmFinalDate');
+  const finalHoursEl = document.getElementById('pmFinalHours');
+  const finalMinutesEl = document.getElementById('pmFinalMinutes');
+  const fh = parseFloat(finalHoursEl.value)||0, fm = parseFloat(finalMinutesEl.value)||0;
+  const finalDay = (finalDateEl.value && (fh>0 || fm>0)) ? {date: finalDateEl.value, hours: fh, minutes: fm} : null;
+
+  const holidayHours = parseFloat(document.getElementById('pmHolidayHours').value)||0;
+  const rate = parseFloat(document.getElementById('pmRate').value);
+  if(!Number.isFinite(rate) || rate<=0){ showToast('❌ Enter a valid rate'); return; }
+
+  // Period dates/label for the ops_payroll_runs record and the draft's own
+  // subject line only — the narrative email BODY itself (the part David
+  // actually reads) is built entirely from weeks/finalDay/holidayHours
+  // above, server-side, matching the spec's own body format exactly.
+  const monthNames = ['january','february','march','april','may','june','july','august','september','october','november','december'];
+  const monthIdx = monthNames.indexOf(month.toLowerCase());
+  const year = new Date().getFullYear();
+  let periodStart, periodEnd, periodLabel;
+  if(monthIdx>=0){
+    const mm = String(monthIdx+1).padStart(2,'0');
+    if(runLetter==='A'){
+      periodStart = `${year}-${mm}-01`; periodEnd = `${year}-${mm}-15`;
+      periodLabel = `${month} ${year} — Period A (1–15)`;
+    } else {
+      const lastDay = new Date(year, monthIdx+1, 0).getDate();
+      periodStart = `${year}-${mm}-16`; periodEnd = `${year}-${mm}-${String(lastDay).padStart(2,'0')}`;
+      periodLabel = `${month} ${year} — Period B (16–end)`;
+    }
+  } else {
+    const today = new Date().toISOString().slice(0,10);
+    periodStart = today; periodEnd = today; periodLabel = `${month} — Period ${runLetter}`;
+  }
+
+  const toEmail = (document.getElementById('payrollRecipientEmail')||{}).value || '';
+  const ccEmail = (document.getElementById('payrollCcEmail')||{}).value || '';
+  const statusEl = document.getElementById('pmRunStatus');
+  try {
+    const result = await _payrollApiFetch('/api/payroll-run-michael', {method:'POST', body: JSON.stringify({
+      runLetter, month, periodLabel, periodStart, periodEnd, weeks, finalDay, holidayHours, rate,
+      toEmail: toEmail.trim(), ccEmail: ccEmail.trim(),
+    })});
+    statusEl.style.color = 'var(--green)';
+    statusEl.innerHTML = `✅ Draft created — <a href="https://mail.google.com/mail/u/0/#drafts" target="_blank" rel="noopener">open Gmail drafts</a> to attach the timesheet screenshots, review, and send. Total: $${(result.totalAmount||0).toFixed(2)}`;
+    showToast('Gmail draft created ✓');
+  } catch(e){
+    statusEl.style.color = 'var(--red)';
+    statusEl.textContent = '❌ '+e.message;
+  }
 }
 
 // ═══════════════════════════════════════════════════════════
