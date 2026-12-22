@@ -2479,6 +2479,24 @@ td .td-sub{font-size:11px;color:var(--text-light);margin-top:2px;}
         </div>
       </div>
 
+      <!-- Hubstaff → Payroll Hours Sync — Super Admin/Owner only. Member
+           mapping is a one-time setup; the Pull/Calculate/Email buttons
+           below (in the Payroll Calculator card) do the actual sync.
+           Nothing here runs on load — every write is an explicit click. -->
+      <div id="hubstaff-mapping-panel" class="card" style="margin-bottom:18px;display:none;border:2px solid var(--gold,#F5B000);">
+        <div class="card-header" style="background:linear-gradient(135deg,rgba(250,194,49,.08),rgba(250,194,49,.03));cursor:pointer;" onclick="toggleHubstaffMappingPanel()">
+          <div>
+            <div class="card-title"><span id="hubstaff-mapping-chevron" style="display:inline-block;margin-right:6px;">▸</span>🔗 Hubstaff Member Mapping</div>
+            <div class="card-sub">One-time setup: match each Hubstaff member to their Ops Hub account — visible to Super Admin &amp; Owner only</div>
+          </div>
+        </div>
+        <div class="card-body" id="hubstaff-mapping-body" style="display:none;">
+          <div style="font-size:12px;color:var(--text-light);margin-bottom:12px;">Map each Hubstaff member to the matching team member below, then Save. This only needs to be done once (or whenever someone joins/leaves).</div>
+          <div id="hubstaff-mapping-rows" style="display:flex;flex-direction:column;gap:4px;"><div style="font-size:12px;color:var(--text-light);">Loading Hubstaff members…</div></div>
+          <div style="margin-top:16px;text-align:right;"><button class="btn btn-primary btn-sm" onclick="event.stopPropagation();hubstaffSaveMapping()">Save Mapping</button></div>
+        </div>
+      </div>
+
       <div class="card" style="margin-bottom:18px;">
         <div class="card-header">
           <div>
@@ -2493,6 +2511,21 @@ td .td-sub{font-size:11px;color:var(--text-light);margin-top:2px;}
         </div>
         <div class="card-body">
           <div style="font-size:12px;color:var(--text-mid);margin-bottom:16px;">Enter hours worked for each team member. Pay is calculated based on their set hourly rate.</div>
+
+          <!-- Hubstaff sync — Super Admin/Owner only (shown/hidden with the
+               mapping panel above). Pull is a read-only preview (writes
+               nothing); Calculate fills the existing hour inputs below for
+               Sarah to review before the normal Save; Email sends the
+               already-calculated table to Sarah only. -->
+          <div id="hubstaff-sync-controls" style="display:none;margin-bottom:16px;padding:12px 14px;background:rgba(45,107,182,.05);border:1px solid rgba(45,107,182,.25);border-radius:var(--radius-sm);">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+              <button class="btn btn-outline btn-sm" onclick="hubstaffPull()">1. Pull from Hubstaff</button>
+              <button class="btn btn-outline btn-sm" onclick="hubstaffCalculate()">2. Calculate</button>
+              <button class="btn btn-outline btn-sm" onclick="hubstaffEmailPayroll()">3. Email payroll to me</button>
+            </div>
+            <div id="hubstaffStagingBox" style="font-size:12px;color:var(--text-light);">No hours pulled yet.</div>
+          </div>
+
           <div id="payrollRows" style="display:flex;flex-direction:column;gap:10px;"></div>
           <!-- OT breakdown — only shown when someone has overtime hours -->
           <div id="ot-breakdown" style="display:none;margin-top:14px;padding:12px 16px;background:rgba(250,194,49,.06);border:1px solid rgba(250,194,49,.3);border-radius:var(--radius-sm);">
@@ -15379,6 +15412,12 @@ function initPayroll(){
   if(otPanel) otPanel.style.display = canSeeOT ? 'block' : 'none';
   if(canSeeOT){ initOTPolicyPanel(allUsers); _applyOTPolicyCollapsedState(); }
 
+  const hbPanel = document.getElementById('hubstaff-mapping-panel');
+  const hbControls = document.getElementById('hubstaff-sync-controls');
+  if(hbPanel) hbPanel.style.display = canSeeOT ? 'block' : 'none';
+  if(hbControls) hbControls.style.display = canSeeOT ? 'block' : 'none';
+  if(canSeeOT){ _applyHubstaffMappingCollapsedState(); _hbMappingLoad(); }
+
   if(!allUsers.length){
     container.innerHTML='<div style="font-size:13px;color:var(--text-light);">No users in system yet. Add users first.</div>';
     return;
@@ -15768,6 +15807,136 @@ function exportPayrollCSV(){
 
 function emailPayrollReport(){
   showToast('📧 Email export — connect email service (Resend/SendGrid) to send payroll reports');
+}
+
+// ═══════════════════════════════════════════════════════════
+// HUBSTAFF → PAYROLL HOURS SYNC — Super Admin/Owner only. Nothing here
+// runs on load/login/sync — only an explicit button click. "Pull" only
+// ever reads from Hubstaff (api/hubstaff-sync.js action:'preview') and
+// fills a local staging box; "Calculate" fills the EXISTING manual hour
+// inputs (.pay-reg-hrs) that savePayrollWeek()/calcPayroll() already own —
+// the actual ops_payroll write still only ever happens through that
+// existing, untouched Save button. "Email" sends the already-calculated,
+// on-screen numbers (never recomputed server-side) to Sarah only.
+// ═══════════════════════════════════════════════════════════
+function _hbMappingCollapsedPref(){
+  try{ const v = localStorage.getItem('wl_hbMappingCollapsed'); return v===null ? true : v==='1'; }
+  catch(e){ return true; }
+}
+function _applyHubstaffMappingCollapsedState(){
+  const collapsed = _hbMappingCollapsedPref();
+  const body = document.getElementById('hubstaff-mapping-body');
+  const chevron = document.getElementById('hubstaff-mapping-chevron');
+  if(body) body.style.display = collapsed ? 'none' : 'block';
+  if(chevron) chevron.textContent = collapsed ? '▸' : '▾';
+}
+function toggleHubstaffMappingPanel(){
+  const collapsed = !_hbMappingCollapsedPref();
+  try{ localStorage.setItem('wl_hbMappingCollapsed', collapsed ? '1' : '0'); }catch(e){}
+  _applyHubstaffMappingCollapsedState();
+}
+
+let _hbMembersCache = [];
+let _hbMappingCache = {};
+let _hbStagingRows = null;
+
+async function _hbMappingLoad(){
+  const box = document.getElementById('hubstaff-mapping-rows');
+  try{
+    const json = await _payrollApiFetch('/api/hubstaff-settings', {method:'GET'});
+    _hbMembersCache = json.members||[];
+    _hbMappingCache = json.mapping||{};
+    _hbRenderMappingRows();
+  }catch(e){
+    if(box) box.innerHTML = `<div style="font-size:12px;color:var(--red);">❌ ${escHtmlAdmin(e.message)}</div>`;
+  }
+}
+
+function _hbRenderMappingRows(){
+  const box = document.getElementById('hubstaff-mapping-rows');
+  if(!box) return;
+  const allUsers = (dbGet(DB_KEYS.users)||[]).filter(u=>u.status==='active');
+  if(!_hbMembersCache.length){ box.innerHTML = '<div style="font-size:12px;color:var(--text-light);">No Hubstaff members found.</div>'; return; }
+  box.innerHTML = _hbMembersCache.map(m=>{
+    const current = _hbMappingCache[m.hubstaffUserId] || '';
+    const opts = ['<option value="">— not mapped —</option>'].concat(
+      allUsers.map(u=>`<option value="${u.id}" ${String(current)===String(u.id)?'selected':''}>${escHtmlAdmin(u.name)}</option>`)
+    );
+    return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--border);">
+      <div style="font-size:12px;min-width:0;"><strong>${escHtmlAdmin(m.name)}</strong> <span style="color:var(--text-light);">${escHtmlAdmin(m.email||'')}</span></div>
+      <select class="form-select hb-map-select" data-hid="${m.hubstaffUserId}" style="max-width:220px;">${opts.join('')}</select>
+    </div>`;
+  }).join('');
+}
+
+async function hubstaffSaveMapping(){
+  const mapping = {};
+  document.querySelectorAll('.hb-map-select').forEach(sel=>{ if(sel.value) mapping[sel.dataset.hid] = sel.value; });
+  try{
+    await _payrollApiFetch('/api/hubstaff-settings', {method:'POST', body: JSON.stringify({mapping})});
+    _hbMappingCache = mapping;
+    showToast('Hubstaff member mapping saved ✓');
+  }catch(e){ showToast('❌ '+e.message); }
+}
+
+// All tracked days Mon–Sun (weekend included), per the spec — the EXISTING
+// payroll week (mon/fri, used for Save/CSV) is left completely untouched;
+// this only widens the Hubstaff pull's own range to the full 7 days.
+function _hbCurrentWeekDates(){
+  const now = new Date();
+  const day = now.getDay();
+  const mon = new Date(now); mon.setDate(now.getDate()-(day===0?6:day-1)); mon.setHours(0,0,0,0);
+  const sun = new Date(mon); sun.setDate(mon.getDate()+6);
+  return { weekStart: mon.toISOString().slice(0,10), weekEnd: sun.toISOString().slice(0,10) };
+}
+
+async function hubstaffPull(){
+  const btn = document.querySelector('button[onclick="hubstaffPull()"]');
+  if(btn){ btn.disabled=true; btn.textContent='Pulling…'; }
+  try{
+    const {weekStart, weekEnd} = _hbCurrentWeekDates();
+    const json = await _payrollApiFetch('/api/hubstaff-sync', {method:'POST', body: JSON.stringify({action:'preview', weekStart, weekEnd})});
+    _hbStagingRows = json.rows||[];
+    _hbRenderStaging(json.warning);
+  }catch(e){ showToast('❌ '+e.message); }
+  if(btn){ btn.disabled=false; btn.textContent='1. Pull from Hubstaff'; }
+}
+
+function _hbRenderStaging(warning){
+  const el = document.getElementById('hubstaffStagingBox');
+  if(!el) return;
+  if(warning){ el.innerHTML = `<div style="color:var(--text-light);">${escHtmlAdmin(warning)}</div>`; return; }
+  if(!_hbStagingRows || !_hbStagingRows.length){ el.innerHTML = '<div style="color:var(--text-light);">No hours pulled yet.</div>'; return; }
+  el.innerHTML = `<table style="width:100%;border-collapse:collapse;">
+    <tr style="text-align:left;color:var(--text-light);"><th>Name</th><th>H:MM</th><th>Decimal</th></tr>
+    ${_hbStagingRows.map(r=>`<tr><td style="padding:3px 0;">${escHtmlAdmin(r.name)}</td><td>${escHtmlAdmin(r.hmm)}</td><td>${r.hoursDecimal.toFixed(2)}</td></tr>`).join('')}
+  </table>`;
+}
+
+function hubstaffCalculate(){
+  if(!_hbStagingRows || !_hbStagingRows.length){ showToast('❌ Pull from Hubstaff first'); return; }
+  let applied=0;
+  _hbStagingRows.forEach(r=>{
+    const input = document.querySelector(`.pay-reg-hrs[data-uid="${r.opsUserId}"]`);
+    if(input){ input.value = r.hoursDecimal; applied++; }
+  });
+  calcPayroll();
+  showToast(`Filled ${applied} of ${_hbStagingRows.length} from Hubstaff ✓ — review, then Save This Week`);
+}
+
+async function hubstaffEmailPayroll(){
+  const rows = [];
+  document.querySelectorAll('.payroll-row').forEach(row=>{
+    const c = _computePayrollRow(row);
+    if(c.hours>0) rows.push({name:c.name, hours:c.hours, otHours:c.otHours, rate:c.rate, otRate:c.otRate, pay:c.pay});
+  });
+  if(!rows.length){ showToast('❌ No hours entered yet'); return; }
+  const grandTotal = rows.reduce((s,r)=>s+r.pay,0);
+  const weekLabel = (document.getElementById('payroll-week-label')||{}).textContent||'';
+  try{
+    await _payrollApiFetch('/api/hubstaff-sync', {method:'POST', body: JSON.stringify({action:'email', rows, weekLabel, grandTotal})});
+    showToast('Payroll emailed to you ✓');
+  }catch(e){ showToast('❌ '+e.message); }
 }
 
 // ═══════════════════════════════════════════════════════════
