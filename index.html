@@ -10480,10 +10480,15 @@ async function cloudPushAll(silent=false){
     }
     const pushBody = await res.json().catch(()=>({}));
     // TEMP (2026-12-22, see api/ops-sync.js's clientCreditsAssmaa() comment):
-    // the server just dropped a stale client write this tab sent — reload so
-    // its cached copy stops resending it.
+    // the server just dropped a stale client write this tab sent. A reload
+    // ALONE would not stop the loop — localStorage (and its dirty snapshot)
+    // survive a reload untouched, so the same stale record would still read
+    // as dirty and get pushed again right after. Pull fresh server state
+    // FIRST (overwrites both localStorage and the snapshot with the real,
+    // non-stale row), THEN reload.
     if(pushBody.forceReload){
       showToast('🔄 Reloading — this tab has stale data');
+      await cloudPullAll(true);
       setTimeout(()=>window.location.reload(), 600);
       return true;
     }

@@ -2257,9 +2257,18 @@ async function cloudPushData(opts){
     if(!res.ok) return {ok:false, rejected:[]};
     const body = await res.json().catch(()=>({}));
     // TEMP (2026-12-22, see api/ops-sync.js's clientCreditsAssmaa() comment):
-    // the server just dropped a stale client write this tab sent — reload so
-    // its cached copy stops resending it.
-    if(body.forceReload){ try{ showToast && showToast('🔄 Reloading — this tab has stale data'); }catch(e){} setTimeout(()=>window.location.reload(), 600); return {ok:true, rejected: body.rejected||[]}; }
+    // the server just dropped a stale client write this tab sent. A reload
+    // ALONE would not stop the loop — localStorage (and its dirty snapshot)
+    // survive a reload untouched, so the same stale record would still read
+    // as dirty and get pushed again right after. Pull fresh server state
+    // FIRST (overwrites both localStorage and the snapshot with the real,
+    // non-stale row), THEN reload.
+    if(body.forceReload){
+      try{ showToast && showToast('🔄 Reloading — this tab has stale data'); }catch(e){}
+      await cloudFetchUsers();
+      setTimeout(()=>window.location.reload(), 600);
+      return {ok:true, rejected: body.rejected||[]};
+    }
     // Server REJECTS (not silently drops) an out-of-scope client edit with a
     // clear reason — surface it, don't let it vanish silently on the refresh
     // below (see api/ops-sync.js checkMemberClientWrite()). Scoped to
