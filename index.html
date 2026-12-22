@@ -15931,19 +15931,41 @@ async function hubstaffPull(){
     const {weekStart, weekEnd} = _hbCurrentWeekDates();
     const json = await _payrollApiFetch('/api/hubstaff-sync', {method:'POST', body: JSON.stringify({action:'preview', weekStart, weekEnd})});
     _hbStagingRows = json.rows||[];
-    _hbRenderStaging(json.warning);
+    // savePayrollWeek() saves under this same Monday (its own weekStart math
+    // is identical to _hbCurrentWeekDates()'s) — reused here, not recomputed,
+    // so "already saved" always checks the exact week Save would write to.
+    _hbRenderStaging(json.warning, weekStart);
   }catch(e){ showToast('❌ '+e.message); }
   if(btn){ btn.disabled=false; btn.textContent='1. Pull from Hubstaff'; }
 }
 
-function _hbRenderStaging(warning){
+// userIds with a saved (hours>0) entry for this week, across every local
+// wl_saved_payrolls record for that weekStart — a person already saved
+// shows "already saved" instead of a checkbox and is left unticked.
+function _hbAlreadySavedIds(weekStart){
+  const ids = new Set();
+  (dbGet('wl_saved_payrolls')||[]).forEach(p=>{
+    if(p.weekStart!==weekStart || !Array.isArray(p.entries)) return;
+    p.entries.forEach(e=>{ if(e.hours>0) ids.add(e.userId); });
+  });
+  return ids;
+}
+
+function _hbRenderStaging(warning, weekStart){
   const el = document.getElementById('hubstaffStagingBox');
   if(!el) return;
   if(warning){ el.innerHTML = `<div style="color:var(--text-light);">${escHtmlAdmin(warning)}</div>`; return; }
   if(!_hbStagingRows || !_hbStagingRows.length){ el.innerHTML = '<div style="color:var(--text-light);">No hours pulled yet.</div>'; return; }
+  const alreadySaved = _hbAlreadySavedIds(weekStart || _hbCurrentWeekDates().weekStart);
   el.innerHTML = `<table style="width:100%;border-collapse:collapse;">
-    <tr style="text-align:left;color:var(--text-light);"><th>Name</th><th>H:MM</th><th>Decimal</th></tr>
-    ${_hbStagingRows.map(r=>`<tr><td style="padding:3px 0;">${escHtmlAdmin(r.name)}</td><td>${escHtmlAdmin(r.hmm)}</td><td>${r.hoursDecimal.toFixed(2)}</td></tr>`).join('')}
+    <tr style="text-align:left;color:var(--text-light);"><th></th><th>Name</th><th>H:MM</th><th>Decimal</th></tr>
+    ${_hbStagingRows.map(r=>{
+      const saved = alreadySaved.has(r.opsUserId);
+      const checkCell = saved
+        ? `<span style="color:var(--text-light);font-size:11px;">already saved</span>`
+        : `<input type="checkbox" class="hb-row-check" data-uid="${r.opsUserId}" checked>`;
+      return `<tr><td style="padding:3px 6px 3px 0;">${checkCell}</td><td style="padding:3px 0;">${escHtmlAdmin(r.name)}</td><td>${escHtmlAdmin(r.hmm)}</td><td>${r.hoursDecimal.toFixed(2)}</td></tr>`;
+    }).join('')}
   </table>`;
 }
 
@@ -15952,7 +15974,11 @@ function hubstaffCalculate(){
   let applied=0;
   _hbStagingRows.forEach(r=>{
     const input = document.querySelector(`.pay-reg-hrs[data-uid="${r.opsUserId}"]`);
-    if(input){ input.value = r.hoursDecimal; applied++; }
+    if(!input) return;
+    const check = document.querySelector(`.hb-row-check[data-uid="${r.opsUserId}"]`);
+    const ticked = check ? check.checked : false; // no checkbox at all = "already saved", left out
+    if(ticked){ input.value = r.hoursDecimal; applied++; }
+    else { input.value = 0; }
   });
   calcPayroll();
   showToast(`Filled ${applied} of ${_hbStagingRows.length} from Hubstaff ✓ — review, then Save This Week`);
