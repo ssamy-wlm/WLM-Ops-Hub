@@ -19,6 +19,14 @@
 // quarter (a platform retry, or the cron firing again before the row is
 // written) is a no-op once that row exists.
 //
+// One-time human-approval gate: "nothing may be deleted until I approve"
+// covers the very first deletion this feature ever performs, not just the
+// first manual review — so this cron also refuses to act at all (a true
+// no-op) until api/quarterly-cleanup-confirm.js has actually deleted
+// something for real at least once (see FIRST_RUN_APPROVED_SETTINGS_KEY
+// in lib/quarterlyTaskCleanup.js). Once that's happened, every later
+// quarter's cron run is fully automatic, as asked.
+//
 // Reuses the exact same eligibility filter and delete+tombstone path the
 // manual dry-run/confirm endpoints use (lib/quarterlyTaskCleanup.js) — the
 // recurring run can never disagree with what a manual review would have
@@ -26,7 +34,7 @@
 import { getSupabaseAdmin } from '../lib/supabaseAdmin.js';
 import { logError } from '../lib/errorLog.js';
 import { sendResendEmail } from '../lib/resendClient.js';
-import { currentQuarterStart, loadEligibleTasks, deleteEligibleTasksById, buildCsv } from '../lib/quarterlyTaskCleanup.js';
+import { currentQuarterStart, loadEligibleTasks, deleteEligibleTasksById, buildCsv, FIRST_RUN_APPROVED_SETTINGS_KEY } from '../lib/quarterlyTaskCleanup.js';
 
 const SARAH_EMAIL = 'ssamy@weblightmedia.com';
 
@@ -45,6 +53,20 @@ export default async function handler(req, res) {
   const settingsKey = `quarterlyTaskCleanupDone:${quarterKey}`;
 
   try {
+    // One-time human-approval gate (2026-12-22) — see
+    // FIRST_RUN_APPROVED_SETTINGS_KEY's own comment: this cron must never
+    // delete anything, including a brand-new quarter's own eligible
+    // backlog, until a human has actually run the manual dry-run ->
+    // confirm flow for real at least once. Checked BEFORE the per-quarter
+    // idempotency row below, so this is a true no-op (nothing read beyond
+    // this one flag, nothing written) on every invocation until that
+    // happens.
+    const { data: unlockRow, error: unlockReadErr } = await supabase.from('ops_settings').select('data').eq('key', FIRST_RUN_APPROVED_SETTINGS_KEY).maybeSingle();
+    if (unlockReadErr) throw new Error(unlockReadErr.message);
+    if (!unlockRow?.data) {
+      return res.status(200).json({ ok: true, acted: false, reason: 'the manual first run has not been confirmed yet — nothing deleted' });
+    }
+
     const { data: row, error: readErr } = await supabase.from('ops_settings').select('data').eq('key', settingsKey).maybeSingle();
     if (readErr) throw new Error(readErr.message);
     if (row?.data) {

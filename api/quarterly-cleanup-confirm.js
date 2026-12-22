@@ -7,9 +7,10 @@
 // re-checked to still be eligible right now (see
 // deleteEligibleTasksById()) — anything that changed since the review
 // (e.g. un-marked Done) is silently skipped, never force-deleted.
+import { getSupabaseAdmin } from '../lib/supabaseAdmin.js';
 import { requireSession, tierOf } from '../lib/opsSession.js';
 import { logError } from '../lib/errorLog.js';
-import { verifyReviewToken, deleteEligibleTasksById } from '../lib/quarterlyTaskCleanup.js';
+import { verifyReviewToken, deleteEligibleTasksById, FIRST_RUN_APPROVED_SETTINGS_KEY } from '../lib/quarterlyTaskCleanup.js';
 
 const CONFIRM_PHRASE = 'DELETE DONE TASKS';
 
@@ -35,6 +36,18 @@ export default async function handler(req, res) {
 
   try {
     const { deletedIds, skippedIds } = await deleteEligibleTasksById(payload.ids, new Date(payload.cutoff), session.id);
+    // Unlocks the recurring cron (2026-12-22) — the cron refuses to act at
+    // all until a human has gone through this exact manual confirm flow
+    // at least once, per the explicit instruction that nothing may be
+    // deleted until Sarah approves. Written AFTER a real delete succeeds,
+    // never before, and never on a run that deleted 0 (an empty dry-run
+    // confirm shouldn't count as "the first run happened").
+    if (deletedIds.length) {
+      const supabase = getSupabaseAdmin();
+      const { error: unlockErr } = await supabase.from('ops_settings')
+        .upsert({ key: FIRST_RUN_APPROVED_SETTINGS_KEY, data: { approvedAt: new Date().toISOString(), approvedBy: session.id } }, { onConflict: 'key' });
+      if (unlockErr) await logError({ endpoint: 'quarterly-cleanup-confirm:unlock', error: new Error(unlockErr.message), session });
+    }
     return res.status(200).json({ ok: true, deletedCount: deletedIds.length, skippedCount: skippedIds.length, skippedIds });
   } catch (err) {
     await logError({ endpoint: 'quarterly-cleanup-confirm', error: err, session });
