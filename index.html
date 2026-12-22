@@ -15969,8 +15969,22 @@ function _hbRenderStaging(warning, weekStart){
   </table>`;
 }
 
+// Last matching (hours>0) saved entry for this user+week, or null if none —
+// used so an "already saved" row is never blanked to 0 by Calculate (see
+// hubstaffCalculate() below).
+function _hbSavedHoursFor(weekStart, userId){
+  let hours = null;
+  (dbGet('wl_saved_payrolls')||[]).forEach(p=>{
+    if(p.weekStart!==weekStart || !Array.isArray(p.entries)) return;
+    const e = p.entries.find(x=>x.userId===userId && x.hours>0);
+    if(e) hours = e.hours;
+  });
+  return hours;
+}
+
 function hubstaffCalculate(){
   if(!_hbStagingRows || !_hbStagingRows.length){ showToast('❌ Pull from Hubstaff first'); return; }
+  const weekStart = _hbCurrentWeekDates().weekStart;
   let applied=0;
   _hbStagingRows.forEach(r=>{
     const input = document.querySelector(`.pay-reg-hrs[data-uid="${r.opsUserId}"]`);
@@ -15978,7 +15992,15 @@ function hubstaffCalculate(){
     const check = document.querySelector(`.hb-row-check[data-uid="${r.opsUserId}"]`);
     const ticked = check ? check.checked : false; // no checkbox at all = "already saved", left out
     if(ticked){ input.value = r.hoursDecimal; applied++; }
-    else { input.value = 0; }
+    else {
+      // Never zero an already-saved person's box: Save would otherwise write
+      // a conflicting duplicate 0-hour record for that week, and "Email
+      // payroll to me" (which only includes hours>0 rows) would silently
+      // drop them. Show their real saved hours instead; a genuinely
+      // unticked-but-never-saved row still goes to 0.
+      const saved = _hbSavedHoursFor(weekStart, r.opsUserId);
+      input.value = saved!=null ? saved : 0;
+    }
   });
   calcPayroll();
   showToast(`Filled ${applied} of ${_hbStagingRows.length} from Hubstaff ✓ — review, then Save This Week`);
