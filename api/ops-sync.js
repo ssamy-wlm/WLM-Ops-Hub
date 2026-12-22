@@ -994,6 +994,34 @@ export function collectServiceUpdateEvents(client, curClient, incClient) {
 // collectSubitemAssignmentEvents/collectTaskAssignmentEvents) — a genuinely
 // new service+assignment should still notify its assignee; only the
 // completion/review TRANSITION detectors are guarded here.
+// TEMP hotfix (2026-12-22, see CLAUDE.md "Stop stale-data repeat notification
+// emails"): a stale browser kept resending an old copy of a client crediting
+// Assmaa (left the company) to assignment/review fields, firing 11 repeat
+// "submitted for review" emails today. A DB trigger already drops the actual
+// stale write, but this file built notification events from it BEFORE the
+// trigger could act. Drop any incoming client that assigns/credits her
+// anywhere — before both storage and notification-event building — scoped
+// to exactly the fields named in the report (never a client's name/notes
+// text). Remove once the real stale-data fix (asOf/snapshot-based, matching
+// the rest of this codebase's stale-write guards) lands and the one stale
+// browser has reloaded.
+const ASSMAA_CREDIT_KEYS = ['assigneeIds', 'assigneeId', 'assignee', 'reviewSubmittedBy'];
+function mentionsAssmaa(value) {
+  if (typeof value === 'string') return value.trim().toLowerCase().includes('assmaa');
+  if (Array.isArray(value)) return value.some(mentionsAssmaa);
+  if (value && typeof value === 'object') return Object.values(value).some(mentionsAssmaa);
+  return false;
+}
+function clientCreditsAssmaa(node) {
+  if (Array.isArray(node)) return node.some(clientCreditsAssmaa);
+  if (!node || typeof node !== 'object') return false;
+  for (const key of ASSMAA_CREDIT_KEYS) {
+    if (key in node && mentionsAssmaa(node[key])) return true;
+  }
+  if (Array.isArray(node.projects) && node.projects.some(p => p && mentionsAssmaa(p.users))) return true;
+  return Object.values(node).some(clientCreditsAssmaa);
+}
+
 export function collectServiceDoneEvents(client, curClient, incClient) {
   const events = [];
   const scanServices = (curList, incList, locationName) => {
@@ -2686,7 +2714,11 @@ export default async function handler(req, res) {
     // can never silently wipe it — see CLAUDE.md's 2026-08-21 field-
     // preservation entry for the incident this closes. ──
     if (Array.isArray(c.clients) && c.clients.length) {
-      const incoming = c.clients.filter(validClient);
+      const incoming = c.clients.filter(validClient).filter(inc => {
+        if (!clientCreditsAssmaa(inc)) return true;
+        warnings.push(`clients(${inc.id}): dropped — a stale browser is still crediting/assigning Assmaa (TEMP hotfix, 2026-12-22, see CLAUDE.md)`);
+        return false;
+      });
       const ids = incoming.map(r => r.id);
       // Fetched for BOTH tiers now: the member-write check always needed it,
       // and firing an assignment notification needs the same "current vs
