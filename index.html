@@ -19791,22 +19791,45 @@ function _pwaApplyUpdate(){
   if(!_pwaWaitingWorker) return;
   _pwaWaitingWorker.postMessage('SKIP_WAITING');
 }
-// Auto-update (2026-12-22): a deployed update no longer waits for someone
-// to notice and tap the banner — save any pending local edits and pull
-// fresh data FIRST (cloudPushAll() already does both, pushing dirty
-// records then pulling), then apply the new version. _pwaUpdateHandled
-// guards against firing twice (the already-waiting-on-load check and a
-// live updatefound event could otherwise both fire for the same update);
-// the existing controllerchange listener's own `reloaded` flag is what
-// actually prevents a double reload once SKIP_WAITING is sent.
+// Auto-update (2026-12-22, revised same day): a deployed update no longer
+// waits for someone to notice and tap the banner — save any pending local
+// edits and pull fresh data FIRST (cloudPushAll() already does both,
+// pushing dirty records then pulling), then apply. Two update sources:
+// (a) the SW's own updatefound/waiting events (catches a changed sw.js),
+// (b) a periodic HEAD check on this very page's ETag/Last-Modified (catches
+// a deploy that changed index.html/other assets but NOT sw.js — the SW
+// events alone would never fire for that). Never reloads while a modal is
+// open, a field has focus, or the save-before-reload itself fails — those
+// are re-tried on the next periodic tick rather than forced through.
 let _pwaUpdateHandled = false;
+let _pwaUpdatePending = false;
+let _pwaBootTag = null;
+function _pwaUnsafeToReload(){
+  if(Array.from(document.querySelectorAll('.modal-overlay')).some(el => getComputedStyle(el).display !== 'none')) return true;
+  const ae = document.activeElement;
+  return !!(ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable));
+}
 async function _pwaAutoUpdate(worker){
   if(_pwaUpdateHandled) return;
-  _pwaUpdateHandled = true;
-  _pwaWaitingWorker = worker;
+  _pwaUpdatePending = true;
+  _pwaWaitingWorker = worker || _pwaWaitingWorker;
   document.getElementById('pwaUpdateBanner')?.classList.add('visible');
-  try{ await cloudPushAll(true); }catch(e){}
-  _pwaApplyUpdate();
+  if(_pwaUnsafeToReload()) return; // retried by the periodic check below
+  let saved = true;
+  try{ saved = await cloudPushAll(true); }catch(e){ saved = false; }
+  if(!saved) return; // never reload on a failed save — retried next tick
+  _pwaUpdateHandled = true;
+  if(_pwaWaitingWorker) _pwaApplyUpdate();
+  else window.location.reload(); // a static-asset-only deploy: no new SW to activate, and sw.js's own no-store navigation fetch already guarantees a plain reload gets the fresh page
+}
+async function _pwaCheckForNewDeploy(){
+  if(_pwaUpdateHandled) return;
+  try{
+    const r = await fetch(location.pathname, { method: 'HEAD', cache: 'no-store' });
+    const tag = r.headers.get('etag') || r.headers.get('last-modified');
+    if(_pwaBootTag == null){ _pwaBootTag = tag; return; }
+    if(tag && tag !== _pwaBootTag) _pwaAutoUpdate(null);
+  }catch(e){ /* a failed check is not a deploy signal — just skip this tick */ }
 }
 function registerServiceWorker(){
   if(!('serviceWorker' in navigator)) return;
@@ -19829,6 +19852,18 @@ function registerServiceWorker(){
         reloaded = true;
         window.location.reload();
       });
+      // Periodic check, for a tab left open across a deploy: re-asks the SW
+      // to look for a new sw.js, retries an update already pending but
+      // blocked by an open modal/active typing/a failed save, and — the
+      // only way to catch a deploy that didn't touch sw.js at all —
+      // re-checks this page's own ETag.
+      setInterval(() => {
+        if(_pwaUpdateHandled) return;
+        reg.update().catch(()=>{});
+        if(_pwaUpdatePending) _pwaAutoUpdate(_pwaWaitingWorker);
+        else _pwaCheckForNewDeploy();
+      }, 5 * 60 * 1000);
+      _pwaCheckForNewDeploy(); // captures the boot ETag right away, not after the first 5-minute wait
     }catch(e){ /* SW registration failing must never block the app itself */ }
   });
 }
