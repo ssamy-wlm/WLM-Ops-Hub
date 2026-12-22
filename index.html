@@ -2542,8 +2542,10 @@ td .td-sub{font-size:11px;color:var(--text-light);margin-top:2px;}
         </div>
       </div>
       <div class="card">
-        <div class="card-header"><div class="card-title">Saved Weekly Payrolls</div></div>
-        <div class="card-body" id="savedPayrollList"><div style="font-size:13px;color:var(--text-light);">No saved payrolls yet.</div></div>
+        <div class="card-header" style="cursor:pointer;" onclick="toggleSavedPayrollsPanel()">
+          <div class="card-title"><span id="saved-payrolls-chevron" style="display:inline-block;margin-right:6px;">▸</span>Saved Weekly Payrolls</div>
+        </div>
+        <div class="card-body" id="savedPayrollList" style="display:none;"><div style="font-size:13px;color:var(--text-light);">No saved payrolls yet.</div></div>
       </div>
 
       <!-- ══ Payroll run → editable Gmail draft — Super Admin/Owner only. ══
@@ -15418,6 +15420,8 @@ function initPayroll(){
   if(hbControls) hbControls.style.display = canSeeOT ? 'block' : 'none';
   if(canSeeOT){ _applyHubstaffMappingCollapsedState(); _hbMappingLoad(); }
 
+  _applySavedPayrollsCollapsedState();
+
   if(!allUsers.length){
     container.innerHTML='<div style="font-size:13px;color:var(--text-light);">No users in system yet. Add users first.</div>';
     return;
@@ -15485,6 +15489,25 @@ function toggleOTPolicyPanel(){
   const collapsed = !_otPolicyCollapsedPref();
   try{ localStorage.setItem('wl_otPolicyCollapsed', collapsed ? '1' : '0'); }catch(e){}
   _applyOTPolicyCollapsedState();
+}
+
+function _savedPayrollsCollapsedPref(){
+  try{
+    const v = localStorage.getItem('wl_savedPayrollsCollapsed');
+    return v===null ? true : v==='1';
+  }catch(e){ return true; }
+}
+function _applySavedPayrollsCollapsedState(){
+  const collapsed = _savedPayrollsCollapsedPref();
+  const body = document.getElementById('savedPayrollList');
+  const chevron = document.getElementById('saved-payrolls-chevron');
+  if(body) body.style.display = collapsed ? 'none' : 'block';
+  if(chevron) chevron.textContent = collapsed ? '▸' : '▾';
+}
+function toggleSavedPayrollsPanel(){
+  const collapsed = !_savedPayrollsCollapsedPref();
+  try{ localStorage.setItem('wl_savedPayrollsCollapsed', collapsed ? '1' : '0'); }catch(e){}
+  _applySavedPayrollsCollapsedState();
 }
 
 function initOTPolicyPanel(users){
