@@ -2973,9 +2973,26 @@ export default async function handler(req, res) {
       // the fake in-memory one this codebase's own test suites use (rule
       // #11) — same scale as the full ops_users/ops_admins/ops_clients
       // reads already done elsewhere in this file.
-      const newKeyedTasks = incoming.filter(t => !byId.get(t.id) && t.importBatchId);
+      const newRows = incoming.filter(t => !byId.get(t.id));
+      const newKeyedTasks = newRows.filter(t => t.importBatchId);
       let tombstonedKeys = new Set();
       let existingKeys = new Set();
+      // Generic id-based tombstone check (2026-12-22, "Add quarterly cleanup
+      // of Done tasks") — separate from the content-keyed check above:
+      // catches an old, still-open browser tab pushing a stale dirty copy
+      // of a task BY ITS ORIGINAL ID after that row was hard-deleted
+      // server-side (by the quarterly cleanup below, or any other delete
+      // path) — `cur` is null so this would otherwise look like a brand-new
+      // task and get silently re-created. Checked for every genuinely-new
+      // row, not just imported ones, since the id itself never changes on
+      // a re-push the way a re-materialized import's id does.
+      let tombstonedTaskIds = new Set();
+      if (newRows.length) {
+        const { data: idTombRows, error: idTombErr } = await supabase
+          .from('ops_deleted_task_ids').select('task_id').in('task_id', newRows.map(t => t.id));
+        if (idTombErr) warnings.push(`tasks id-tombstone check: ${idTombErr.message}`);
+        tombstonedTaskIds = new Set((idTombRows || []).map(r => r.task_id));
+      }
       if (newKeyedTasks.length) {
         const candidateKeys = newKeyedTasks.map(computeTaskDeleteKey).filter(Boolean);
         const [{ data: tombRows, error: tombCheckErr }, { data: allTaskRows, error: dupCheckErr }] = await Promise.all([
@@ -3023,6 +3040,15 @@ export default async function handler(req, res) {
         const cur = byId.get(inc.id);
         let row;
         if (!cur) {
+          // Id-tombstoned skip (2026-12-22) — checked before anything else:
+          // this exact row id was hard-deleted and recorded in
+          // ops_deleted_task_ids, so an old browser's stale push of it
+          // (now looking like a brand-new row since the server has none)
+          // is silently dropped, not re-created.
+          if (tombstonedTaskIds.has(inc.id)) {
+            warnings.push(`tasks(${inc.id}): skipped — this task id was previously deleted and will not be re-created`);
+            continue;
+          }
           // Tombstoned-or-duplicate skip (2026-10-20) — checked FIRST,
           // before anything else about this incoming row is even looked
           // at. `deleteKey` is null for anything without an importBatchId

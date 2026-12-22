@@ -46,6 +46,10 @@
     {
       "path": "/api/cron-hydropure-review-reminder",
       "schedule": "0 12 * * *"
+    },
+    {
+      "path": "/api/cron-quarterly-task-cleanup",
+      "schedule": "0 13 1 1,4,7,10 *"
     }
   ]
 }

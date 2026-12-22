@@ -3006,6 +3006,49 @@ td .td-sub{font-size:11px;color:var(--text-light);margin-top:2px;}
       </div>
       <!-- Notification settings -->
       <div class="card" id="notification-settings-card" style="margin-bottom:18px;"></div>
+      <!-- Quarterly Done-task cleanup (2026-12-22) — Super Admin/Owner only.
+           Manual dry-run → CSV → typed-confirmation-phrase delete, for
+           ad-hoc review; the same deletion rule also runs automatically
+           each quarter via api/cron-quarterly-task-cleanup.js (which
+           emails Sarah the CSV before deleting; nothing deletes if that
+           email fails). Hidden by default and shown from
+           switchAdminTab's bizSettings branch, same pattern as
+           #security-kill-switch-card above. Reads/writes nothing at load
+           — the dry run only fires on an explicit button click, and the
+           delete only fires after that same dry run's reviewToken +
+           the typed confirmation phrase, both checked server-side. -->
+      <div class="card" id="quarterly-task-cleanup-card" style="margin-bottom:18px;display:none;">
+        <div class="card-header">
+          <div>
+            <div class="card-title">🧹 Quarterly Done-Task Cleanup</div>
+            <div class="card-sub">Permanently deletes Done tasks dated before the start of the current quarter (completedAt, else createdAt, else dueDate). Runs automatically each quarter — use this to review on demand.</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="form-group" style="max-width:260px;">
+            <label class="form-label">Cutoff date override (optional)</label>
+            <input class="form-input" id="qtcCutoffOverride" type="date" placeholder="defaults to start of current quarter">
+          </div>
+          <button class="btn btn-outline btn-sm" onclick="qtcRunDryRun()">🔍 Run Dry Run</button>
+          <span id="qtcDryRunStatus" style="font-size:12px;margin-left:10px;color:var(--text-light);"></span>
+          <div id="qtcResults" style="display:none;margin-top:16px;">
+            <div id="qtcSummary" style="font-size:13px;font-weight:700;margin-bottom:10px;"></div>
+            <div style="max-height:260px;overflow:auto;border:1px solid var(--border);border-radius:var(--radius-sm);margin-bottom:14px;">
+              <table style="width:100%;font-size:12px;border-collapse:collapse;">
+                <thead><tr style="background:var(--bg);"><th style="text-align:left;padding:6px 10px;">Subject</th><th style="text-align:left;padding:6px 10px;">Assignee</th><th style="text-align:left;padding:6px 10px;">Client</th><th style="text-align:left;padding:6px 10px;">Date used</th></tr></thead>
+                <tbody id="qtcTableBody"></tbody>
+              </table>
+            </div>
+            <button class="btn btn-outline btn-sm" onclick="qtcDownloadCsv()">⬇ Download Full List (CSV)</button>
+            <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border);">
+              <div style="font-size:12px;color:var(--text-mid);margin-bottom:8px;">This cannot be undone. Type <strong>DELETE DONE TASKS</strong> exactly to enable deletion.</div>
+              <input class="form-input" id="qtcConfirmPhrase" placeholder="DELETE DONE TASKS" style="max-width:280px;display:inline-block;" oninput="qtcValidatePhrase()">
+              <button class="btn btn-danger btn-sm" id="qtcDeleteBtn" disabled onclick="qtcConfirmDelete()" style="margin-left:10px;">🗑 Delete Confirmed Tasks</button>
+            </div>
+            <div id="qtcDeleteStatus" style="font-size:12px;margin-top:10px;"></div>
+          </div>
+        </div>
+      </div>
       <!-- Onboarding tour/tips replay -->
       <div class="card" style="margin-bottom:18px;">
         <div class="card-header"><div class="card-title">👋 Onboarding</div><div class="card-sub">Reset the first-login tour and any dismissed tips for your account</div></div>
@@ -4574,6 +4617,8 @@ function switchAdminTab(el, tab){
     if(_adminLevel==='super' || _adminLevel==='owner'){
       const killSwitchCard=document.getElementById('security-kill-switch-card');
       if(killSwitchCard) killSwitchCard.style.display='block';
+      const qtcCard=document.getElementById('quarterly-task-cleanup-card');
+      if(qtcCard) qtcCard.style.display='block';
     }
   }
   // Admin Controls — loads the same four panels' data that used to load on
@@ -16032,6 +16077,89 @@ async function _payrollApiFetch(path, opts){
   return json;
 }
 
+// ── Business Setup: Quarterly Done-task cleanup (2026-12-22) ──
+// Holds the last dry run's data + reviewToken in memory only (never
+// persisted) so Download CSV / Delete act on exactly what was just shown,
+// never a re-fetch that could drift from what the admin actually reviewed.
+let _qtcLastDryRun = null;
+async function qtcRunDryRun(){
+  const statusEl = document.getElementById('qtcDryRunStatus');
+  const resultsEl = document.getElementById('qtcResults');
+  statusEl.textContent = '🔄 Running…';
+  resultsEl.style.display = 'none';
+  document.getElementById('qtcDeleteStatus').textContent = '';
+  try {
+    const override = document.getElementById('qtcCutoffOverride').value;
+    const url = '/api/quarterly-cleanup-dryrun' + (override ? ('?cutoff=' + encodeURIComponent(override)) : '');
+    const res = await fetch(url, {headers: {'Authorization':'Bearer '+_opsToken()}});
+    const data = await res.json().catch(()=>({}));
+    if(!res.ok) throw new Error(data.error || ('HTTP '+res.status));
+    _qtcLastDryRun = data;
+    statusEl.textContent = '';
+    document.getElementById('qtcSummary').textContent = data.count + ' Done task(s) dated before ' + data.cutoff.slice(0,10) + ' would be permanently deleted.';
+    document.getElementById('qtcTableBody').innerHTML = data.tasks.map(t =>
+      '<tr><td style="padding:5px 10px;">'+_escHtml(t.subject||'')+'</td><td style="padding:5px 10px;">'+_escHtml(t.assigneeName||'')+'</td><td style="padding:5px 10px;">'+_escHtml(t.clientName||'')+'</td><td style="padding:5px 10px;">'+_escHtml(t.completedAt||t.createdAt||t.dueDate||'')+'</td></tr>'
+    ).join('') || '<tr><td colspan="4" style="padding:10px;color:var(--text-light);">No tasks match.</td></tr>';
+    resultsEl.style.display = 'block';
+    document.getElementById('qtcConfirmPhrase').value = '';
+    qtcValidatePhrase();
+  } catch(e) {
+    statusEl.textContent = '❌ ' + e.message;
+    statusEl.style.color = 'var(--red)';
+  }
+}
+function _escHtml(s){ return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function qtcDownloadCsv(){
+  if(!_qtcLastDryRun) return;
+  const cols = ['id','subject','status','assigneeName','clientName','completedAt','createdAt','dueDate'];
+  const esc = v => '"' + String(v==null?'':v).replace(/"/g,'""') + '"';
+  const lines = [cols.join(',')].concat(_qtcLastDryRun.tasks.map(t => cols.map(c=>esc(t[c])).join(',')));
+  const blob = new Blob([lines.join('\r\n')], {type:'text/csv'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'quarterly-cleanup-' + _qtcLastDryRun.cutoff.slice(0,10) + '.csv';
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+function qtcValidatePhrase(){
+  const btn = document.getElementById('qtcDeleteBtn');
+  const typed = document.getElementById('qtcConfirmPhrase').value;
+  btn.disabled = !_qtcLastDryRun || typed !== 'DELETE DONE TASKS';
+}
+async function qtcConfirmDelete(){
+  if(!_qtcLastDryRun) return;
+  const statusEl = document.getElementById('qtcDeleteStatus');
+  statusEl.textContent = '🔄 Deleting…';
+  statusEl.style.color = 'var(--text-mid)';
+  try {
+    const res = await fetch('/api/quarterly-cleanup-confirm', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json', 'Authorization':'Bearer '+_opsToken()},
+      body: JSON.stringify({reviewToken: _qtcLastDryRun.reviewToken, confirmPhrase: document.getElementById('qtcConfirmPhrase').value})
+    });
+    const data = await res.json().catch(()=>({}));
+    if(!res.ok) throw new Error(data.error || ('HTTP '+res.status));
+    statusEl.textContent = '✅ Deleted ' + data.deletedCount + ' task(s).' + (data.skippedCount ? (' ' + data.skippedCount + ' no longer qualified and were skipped.') : '');
+    statusEl.style.color = 'var(--green,#2e9e6e)';
+    _qtcLastDryRun = null;
+    document.getElementById('qtcResults').style.display = 'none';
+    showToast('Quarterly cleanup: ' + data.deletedCount + ' task(s) deleted ✓');
+  } catch(e) {
+    statusEl.textContent = '❌ ' + e.message;
+    statusEl.style.color = 'var(--red)';
+  }
+}
+
+// ── Payroll tab: Team Run + Michael's Timesheet cards ──
+let _prPeriodMode = null;
+let _prExpenses = [];
+let _prBreakdown = null;
+let _pmRunLetter = null;
+
+// Hourly/weekly-payroll excludes ownership (David/Jacob, already excluded
+// from initPayroll() above) plus Michael, who has his own narrative-mode
+// card below rather than appearing in this team multi-select at all.
+const PR_EXCLUDED_NAMES = ['david joslin','jacob joslin','michael eruzione'];
 function _payrollRunInitCards(){
   const isSuper = _adminLevel==='super' || _adminLevel==='owner';
   const michaelCard = document.getElementById('payroll-michael-card');
