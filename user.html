@@ -1167,6 +1167,11 @@ body{ padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inse
             <div id="myTimeOffLedgerList"><div style="font-size:13px;color:var(--text-light);">No time off logged yet.</div></div>
           </div>
 
+          <!-- US-team leave policy (2026-12-22) — read-only, US team only,
+               hand-duplicated copy of index.html's _renderUsLeavePolicyCard()
+               (rule #3). -->
+          <div id="myTimeOffPolicyCard" style="margin-bottom:20px;"></div>
+
           <!-- My Request History -->
           <div style="background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:20px;margin-bottom:20px;">
             <div style="font-size:14px;font-weight:800;color:var(--text-dark);margin-bottom:14px;">Submit New Request</div>
@@ -6127,34 +6132,16 @@ function _timeOffEntitlementFor(person){
   return (person && person.team==='US') ? TIME_OFF_ENTITLEMENT_US : TIME_OFF_ENTITLEMENT;
 }
 
-// US paid-holiday calendar (2026-11-17) — own hand-duplicated copy of
-// index.html's identical functions (CLAUDE.md rule #3 — zero shared code
-// across the three frontends/backend); see that file's own comment for
-// the full rationale (computed on the fly, never a ledger write/load-time
-// mutation; observed-date handling flagged, not guessed, per rule #7).
-function _nthWeekdayOfMonth(year, month, weekday, n){
-  const firstWeekday = new Date(year, month-1, 1).getDay();
-  const offset = (weekday - firstWeekday + 7) % 7;
-  return 1 + offset + (n-1)*7;
-}
-function _lastWeekdayOfMonth(year, month, weekday){
-  const lastDay = new Date(year, month, 0).getDate();
-  const lastDow = new Date(year, month-1, lastDay).getDay();
-  return lastDay - ((lastDow - weekday + 7) % 7);
-}
+// US paid-holiday calendar (2026-11-17, corrected 2026-12-22 — the real
+// list is only New Year's Day and Christmas Day) — own hand-duplicated
+// copy of index.html's identical function (CLAUDE.md rule #3 — zero
+// shared code across the three frontends/backend); computed on the fly,
+// never a ledger write/load-time mutation.
 function _usHolidayDs(y,m,d){ return `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`; }
 function usHolidaysForYear(year){
-  const memorialDay = _lastWeekdayOfMonth(year, 5, 1); // last Monday in May
-  const laborDay = _nthWeekdayOfMonth(year, 9, 1, 1); // 1st Monday in September
-  const thanksgiving = _nthWeekdayOfMonth(year, 11, 4, 4); // 4th Thursday in November
   return [
     { date: _usHolidayDs(year,1,1), name: "New Year's Day" },
-    { date: _usHolidayDs(year,5,memorialDay), name: 'Memorial Day' },
-    { date: _usHolidayDs(year,7,4), name: 'Independence Day' },
-    { date: _usHolidayDs(year,9,laborDay), name: 'Labor Day' },
-    { date: _usHolidayDs(year,11,thanksgiving), name: 'Thanksgiving' },
-    { date: _usHolidayDs(year,11,thanksgiving+1), name: 'Day After Thanksgiving' },
-    { date: _usHolidayDs(year,12,25), name: 'Christmas' },
+    { date: _usHolidayDs(year,12,25), name: 'Christmas Day' },
   ];
 }
 function isUsHolidayDate(dateStr){
@@ -6210,7 +6197,32 @@ function getMyTimeOffBalance(year){
   };
 }
 
+// US-team leave policy card (2026-12-22) — read-only, no data write;
+// hand-duplicated copy of index.html's _renderUsLeavePolicyCard() (rule
+// #3). US team only — an Egypt-team employee sees nothing here.
+function _renderUsLeavePolicyCard(team, elId){
+  const el = document.getElementById(elId);
+  if(!el) return;
+  if(team !== 'US'){ el.innerHTML = ''; return; }
+  const year = new Date().getFullYear();
+  const holidays = usHolidaysForYear(year);
+  el.innerHTML = `
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:20px;">
+      <div style="font-size:14px;font-weight:800;color:var(--text-dark);margin-bottom:10px;">🇺🇸 US Team Time Off Policy</div>
+      <div style="font-size:13px;color:var(--text-mid);">
+        <div style="font-weight:700;color:var(--text-dark);margin-bottom:6px;">${year} paid holidays</div>
+        <div style="margin-bottom:12px;">${holidays.map(h=>`🎉 ${escHtmlUser(h.name)} — ${escHtmlUser(h.date)}`).join('<br>')}</div>
+        <ul style="margin:0;padding-left:18px;">
+          <li>9 vacation days and 5 sick days a year, starting after probation ends.</li>
+          <li>Christmas Eve and New Year's Eve are not paid holidays — request them as vacation if you want the day off.</li>
+          <li>Leaving early: the remaining hours of the day are unpaid.</li>
+          <li>Leaving sick mid-day: a half sick day is paid and deducted from your sick days.</li>
+        </ul>
+      </div>
+    </div>`;
+}
 function renderMyTimeOffLedger(){
+  _renderUsLeavePolicyCard(currentUser?.team, 'myTimeOffPolicyCard');
   const bal = getMyTimeOffBalance();
   const balBox = document.getElementById('myTimeOffBalance');
   if(balBox){

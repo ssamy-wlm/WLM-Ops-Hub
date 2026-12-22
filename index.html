@@ -2900,6 +2900,10 @@ td .td-sub{font-size:11px;color:var(--text-light);margin-top:2px;}
         <div style="font-size:20px;font-weight:800;color:var(--text-dark);">🏖 My Time Off</div>
         <div style="font-size:12px;color:var(--text-light);margin-top:2px;">Request your own time off — a Super Admin/Owner reviews and approves it.</div>
       </div>
+      <!-- US-team leave policy (2026-12-22) — read-only, US team only,
+           computed fresh via _renderUsLeavePolicyCard(); never written
+           anywhere. Hand-duplicated in user.html (rule #3). -->
+      <div class="card" style="margin-bottom:18px;" id="adminMyTimeOffPolicyCard"></div>
       <div class="card" style="margin-bottom:18px;">
         <div class="card-header"><div class="card-title">Request Time Off</div></div>
         <div class="card-body">
@@ -2939,7 +2943,7 @@ td .td-sub{font-size:11px;color:var(--text-light);margin-top:2px;}
 
       <!-- US paid-holiday calendar (2026-11-17) — read-only, computed on
            the fly (_renderUsHolidaysCard()), never written to ops_time_off_
-           ledger. Applies to the whole US team identically (the SOP's 7
+           ledger. Applies to the whole US team identically (the two
            holidays aren't a per-person allowance), so this is one shared
            list, not one row per employee. Clearly separate from the real
            ledger history below it, and explicitly labeled as not deducted
@@ -14958,7 +14962,34 @@ function _currentAdminName(){
   const found = admins.find(a=>a.id===id);
   return found?.name || '';
 }
+// US-team leave policy card (2026-12-22) — read-only, no data write.
+// Shown above the request form on an admin's own "My Time Off" page and
+// (hand-duplicated, rule #3) on the employee portal's Time Off page,
+// US team only — an Egypt-team viewer sees nothing. Holiday dates are
+// computed fresh from usHolidaysForYear(); the policy text itself is
+// static (no CLAUDE.md numbers to derive it from besides the existing
+// TIME_OFF_ENTITLEMENT_US, which it does read).
+function _renderUsLeavePolicyCard(team, elId){
+  const el = document.getElementById(elId);
+  if(!el) return;
+  if(team !== 'US'){ el.innerHTML = ''; return; }
+  const year = new Date().getFullYear();
+  const holidays = usHolidaysForYear(year);
+  el.innerHTML = `
+    <div class="card-header"><div class="card-title">🇺🇸 US Team Time Off Policy</div></div>
+    <div class="card-body" style="font-size:13px;color:var(--text-mid);">
+      <div style="font-weight:700;color:var(--text-dark);margin-bottom:6px;">${year} paid holidays</div>
+      <div style="margin-bottom:12px;">${holidays.map(h=>`🎉 ${escHtml(h.name)} — ${escHtml(h.date)}`).join('<br>')}</div>
+      <ul style="margin:0;padding-left:18px;">
+        <li>9 vacation days and 5 sick days a year, starting after probation ends.</li>
+        <li>Christmas Eve and New Year's Eve are not paid holidays — request them as vacation if you want the day off.</li>
+        <li>Leaving early: the remaining hours of the day are unpaid.</li>
+        <li>Leaving sick mid-day: a half sick day is paid and deducted from your sick days.</li>
+      </ul>
+    </div>`;
+}
 function renderAdminMyTimeOff(){
+  _renderUsLeavePolicyCard(_myAdminTeam(), 'adminMyTimeOffPolicyCard');
   const list = document.getElementById('adminMyTimeOffList');
   if(!list) return;
   const myName = _currentAdminName();
@@ -15206,7 +15237,7 @@ function _myAdminTeam(){
 
 // US paid-holiday card (2026-11-17) — read-only, computed fresh every
 // render from usHolidaysForYear(); never reads/writes ops_time_off_ledger.
-// One shared list (not per-employee) since the SOP's 7 holidays apply
+// One shared list (not per-employee) since the two holidays apply
 // identically to the whole US team.
 function _renderUsHolidaysCard(){
   const el = document.getElementById('usHolidaysCard');
@@ -15217,7 +15248,7 @@ function _renderUsHolidaysCard(){
   el.innerHTML = `
     <div class="card-header"><div class="card-title">${year} US Paid Holidays</div></div>
     <div class="card-body">
-      <div style="font-size:12px;color:var(--text-light);margin-bottom:10px;">US team only — computed from the US Time Off SOP's 7 paid holidays, not stored in the ledger and not deducted from the 9 vacation / 5 sick days above.</div>
+      <div style="font-size:12px;color:var(--text-light);margin-bottom:10px;">US team only — computed from the two US paid holidays, not stored in the ledger and not deducted from the 9 vacation / 5 sick days above.</div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;">
         ${holidays.map(h=>`<div style="padding:8px 12px;border:1px solid var(--border);border-radius:8px;${h.date<todayStr?'opacity:.55;':''}">
           <div style="font-size:12px;font-weight:700;color:var(--text-dark);">🎉 ${escHtml(h.name)}</div>
@@ -17325,44 +17356,17 @@ function _timeOffEntitlementFor(person){
   return (person && person.team==='US') ? TIME_OFF_ENTITLEMENT_US : TIME_OFF_ENTITLEMENT;
 }
 
-// US paid-holiday calendar (2026-11-17) — the US Time Off SOP's 7 paid
-// holidays, computed on the fly per calendar year. Deliberately NOT a
-// ledger write and NOT a load-time mutation (CLAUDE.md rule #2/#6) —
-// every one of these is derived fresh, every call, never stored anywhere.
-// Hand-duplicated in user.html and api/cron-overdue-check.js (rule #3).
-// Floating-date math is plain LOCAL calendar arithmetic (this file's own
-// existing convention for date math, e.g. _calcBusinessDays() above —
-// never new Date('YYYY-MM-DD'), which parses as UTC and can misclassify
-// the weekday in a negative-UTC-offset timezone).
-//
-// Observed-date handling (flagged per rule #7, not guessed): when a FIXED
-// holiday (New Year's/Independence Day/Christmas) falls on a weekend
-// (e.g. Jul 4, 2026 is a Saturday), the US Time Off SOP does not specify
-// an observed-Friday/Monday rule — this uses the literal calendar date,
-// not an invented observed day. Flagged to the user, not assumed.
-function _nthWeekdayOfMonth(year, month, weekday, n){
-  const firstWeekday = new Date(year, month-1, 1).getDay();
-  const offset = (weekday - firstWeekday + 7) % 7;
-  return 1 + offset + (n-1)*7;
-}
-function _lastWeekdayOfMonth(year, month, weekday){
-  const lastDay = new Date(year, month, 0).getDate();
-  const lastDow = new Date(year, month-1, lastDay).getDay();
-  return lastDay - ((lastDow - weekday + 7) % 7);
-}
+// US paid-holiday calendar (2026-11-17, corrected 2026-12-22 — the real
+// list is only New Year's Day and Christmas Day) — computed on the fly
+// per calendar year. Deliberately NOT a ledger write and NOT a load-time
+// mutation (CLAUDE.md rule #2/#6) — derived fresh, every call, never
+// stored anywhere. Hand-duplicated in user.html and
+// api/cron-overdue-check.js (rule #3).
 function _usHolidayDs(y,m,d){ return `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`; }
 function usHolidaysForYear(year){
-  const memorialDay = _lastWeekdayOfMonth(year, 5, 1); // last Monday in May
-  const laborDay = _nthWeekdayOfMonth(year, 9, 1, 1); // 1st Monday in September
-  const thanksgiving = _nthWeekdayOfMonth(year, 11, 4, 4); // 4th Thursday in November
   return [
     { date: _usHolidayDs(year,1,1), name: "New Year's Day" },
-    { date: _usHolidayDs(year,5,memorialDay), name: 'Memorial Day' },
-    { date: _usHolidayDs(year,7,4), name: 'Independence Day' },
-    { date: _usHolidayDs(year,9,laborDay), name: 'Labor Day' },
-    { date: _usHolidayDs(year,11,thanksgiving), name: 'Thanksgiving' },
-    { date: _usHolidayDs(year,11,thanksgiving+1), name: 'Day After Thanksgiving' },
-    { date: _usHolidayDs(year,12,25), name: 'Christmas' },
+    { date: _usHolidayDs(year,12,25), name: 'Christmas Day' },
   ];
 }
 // Fail-open: a bad date never throws out of this, it just reads as "not a
