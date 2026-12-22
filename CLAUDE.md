@@ -165,6 +165,24 @@ Don't relitigate them without an explicit decision from the user.
       explicit test/confirmation on the Vercel preview, unless told
       otherwise for that specific change.
     When in doubt about which tier a change falls into, ask before merging.
+    **Standing approval to self-merge (Sarah, 2026-12-22):** this agent may
+    merge its own PRs — including the "everything else" tier above —
+    without waiting for a separate per-PR approval message, PROVIDED every
+    one of these holds before each merge:
+    1. All CI checks pass on the PR's current head.
+    2. This agent has itself tested the change on the Vercel preview (not
+       just a Node simulation/syntax check) and every task/checklist item
+       in the PR's own description is actually done.
+    3. Merge one PR at a time; after each merge, rebase/re-verify the next
+       PR against the new `main` before touching it, and confirm production
+       still loads.
+    If any condition can't be met (e.g. no way to exercise the preview for
+    that specific change), do NOT merge — say so and why, same as before
+    this rule existed.
+    **This standing approval does NOT cover:** anything that deletes data,
+    changes the database/schema, or changes logins/permissions — those
+    still need the user's own explicit go-ahead first, every time, exactly
+    as before.
     **GitHub auto-merge** (2026-07-29): enabled on a PR (via
     `enable_pr_auto_merge`) only for the low-risk tier above, and only when
     the diff touches nothing under `api/`, `lib/`, `supabase/migrations/`, or
