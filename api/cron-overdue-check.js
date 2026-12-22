@@ -97,44 +97,17 @@ function cairoLocalParts(now) {
   return { dateStr: `${parts.year}-${parts.month}-${parts.day}`, hour, weekday: parts.weekday };
 }
 
-// US paid-holiday calendar (2026-11-17) — the US Time Off SOP's 7 paid
-// holidays, computed on the fly per calendar year (never written to any
-// table — rule #2/CLAUDE.md, no load-time or background data mutation).
-// Hand-duplicated in index.html/user.html too (rule #3 — zero shared code
-// across the three frontends/backend). Floating-date math is pure UTC
-// calendar arithmetic — a calendar date's weekday doesn't depend on time
-// zone, so Date.UTC() is exact here, same convention already established
-// by cron-backlinks-reminder.js's scheduledReminderDay().
-//
-// Observed-date handling (flagged per rule #7, not guessed): when a FIXED
-// holiday (New Year's/Independence Day/Christmas) falls on a weekend
-// (e.g. Jul 4, 2026 is a Saturday), the US Time Off SOP does not specify
-// an observed-Friday/Monday rule — this deliberately uses the literal
-// calendar date, not an invented observed day. Flagged to the user rather
-// than assumed; revisit if the SOP is ever updated to say otherwise.
-function _nthWeekdayOfMonth(year, month, weekday, n) {
-  const firstWeekday = new Date(Date.UTC(year, month - 1, 1)).getUTCDay();
-  const offset = (weekday - firstWeekday + 7) % 7;
-  return 1 + offset + (n - 1) * 7;
-}
-function _lastWeekdayOfMonth(year, month, weekday) {
-  const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
-  const lastDow = new Date(Date.UTC(year, month - 1, lastDay)).getUTCDay();
-  return lastDay - ((lastDow - weekday + 7) % 7);
-}
+// US paid-holiday calendar (2026-11-17, corrected 2026-12-22 — the real
+// list is only New Year's Day and Christmas Day) — computed on the fly
+// per calendar year (never written to any table — rule #2/CLAUDE.md, no
+// load-time or background data mutation). Hand-duplicated in
+// index.html/user.html too (rule #3 — zero shared code across the three
+// frontends/backend).
 function _usDs(y, m, d) { return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`; }
 export function usHolidaysForYear(year) {
-  const memorialDay = _lastWeekdayOfMonth(year, 5, 1); // last Monday in May
-  const laborDay = _nthWeekdayOfMonth(year, 9, 1, 1); // 1st Monday in September
-  const thanksgiving = _nthWeekdayOfMonth(year, 11, 4, 4); // 4th Thursday in November
   return [
     { date: _usDs(year, 1, 1), name: "New Year's Day" },
-    { date: _usDs(year, 5, memorialDay), name: 'Memorial Day' },
-    { date: _usDs(year, 7, 4), name: 'Independence Day' },
-    { date: _usDs(year, 9, laborDay), name: 'Labor Day' },
-    { date: _usDs(year, 11, thanksgiving), name: 'Thanksgiving' },
-    { date: _usDs(year, 11, thanksgiving + 1), name: 'Day After Thanksgiving' },
-    { date: _usDs(year, 12, 25), name: 'Christmas' },
+    { date: _usDs(year, 12, 25), name: 'Christmas Day' },
   ];
 }
 // Fail-open by design (per the ticket's own instruction): any error in the
