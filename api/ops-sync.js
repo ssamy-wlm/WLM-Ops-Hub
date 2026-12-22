@@ -2316,6 +2316,15 @@ export default async function handler(req, res) {
   // this request drops a stale client write — tells the caller's own tab
   // to reload, so nobody has to hunt down which browser is stale by hand.
   let assmaaStaleWriteDetected = false;
+  // Stale-write guard (2026-12-22, see the clients block's own comment
+  // below): {id: updated_at} for every client actually written this
+  // request, admin or member branch. Echoed back in the response so the
+  // calling tab can patch its own local _srvUpdatedAt stamp immediately —
+  // without waiting for the subsequent pull every push already triggers
+  // — closing the window where that SAME tab's very next debounced push
+  // (edited again before the pull round-trips) would otherwise compare
+  // against its own now-outdated base and be wrongly rejected as stale.
+  const clientVersions = {};
 
   try {
     const c = changes || {};
@@ -2786,11 +2795,12 @@ export default async function handler(req, res) {
         const payload = toStore.map(r => ({ id: r.id, data: r, status: r.status === 'active' ? 'active' : 'inactive' }));
         let written = [];
         if (payload.length) {
-          const { data: writtenRows, error: upErr } = await supabase.from('ops_clients').upsert(payload, { onConflict: 'id' }).select('id, data');
+          const { data: writtenRows, error: upErr } = await supabase.from('ops_clients').upsert(payload, { onConflict: 'id' }).select('id, data, updated_at');
           if (upErr) { warnings.push(`clients: ${upErr.message}`); }
           else written = writtenRows || [];
         }
         applied.clients = written.length;
+        written.forEach(r => { clientVersions[r.id] = r.updated_at; });
         const writtenById = new Map(written.map(r => [r.id, r.data]));
         for (const inc of incoming) {
           const cur = byId.get(inc.id);
@@ -2874,9 +2884,10 @@ export default async function handler(req, res) {
           // NULL) means `writtenRow` comes back empty, and `after` below
           // falls back to `cur.data` (nothing changed), so no notification
           // fires for a write the DB itself refused.
-          const { data: writtenRow, error: uErr } = await supabase.from('ops_clients').update({ data: { ...toStore, status: cur.status } }).eq('id', inc.id).select('data');
+          const { data: writtenRow, error: uErr } = await supabase.from('ops_clients').update({ data: { ...toStore, status: cur.status } }).eq('id', inc.id).select('data, updated_at');
           if (uErr) { warnings.push(`clients(${inc.id}): ${uErr.message}`); continue; }
           n++;
+          if (writtenRow && writtenRow[0]) clientVersions[inc.id] = writtenRow[0].updated_at;
           const after = (writtenRow && writtenRow[0] && writtenRow[0].data) || (() => { warnings.push(`clients(${inc.id}): write silently blocked (e.g. by a DB guard) — no notification fired for it`); return cur.data; })();
           if (notifSettings.assignment) {
             // assignedById attached here, not by the collector functions
@@ -3911,7 +3922,7 @@ export default async function handler(req, res) {
     if (warnings.length) {
       await logError({ endpoint: 'ops-sync', error: `${warnings.length} write warning(s)`, session, extra: { warnings, notices, rejected } });
     }
-    return res.status(200).json({ ok: true, applied, warnings, notices, rejected, forceReload: assmaaStaleWriteDetected });
+    return res.status(200).json({ ok: true, applied, warnings, notices, rejected, forceReload: assmaaStaleWriteDetected, clientVersions });
   } catch (err) {
     await logError({ endpoint: 'ops-sync', error: err, session, extra: { warnings, notices, rejected } });
     return res.status(500).json({ error: err.message || 'Sync failed', warnings, notices, rejected });
