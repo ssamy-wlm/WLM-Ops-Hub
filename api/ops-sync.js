@@ -2718,7 +2718,7 @@ export default async function handler(req, res) {
     // can never silently wipe it — see CLAUDE.md's 2026-08-21 field-
     // preservation entry for the incident this closes. ──
     if (Array.isArray(c.clients) && c.clients.length) {
-      const incoming = c.clients.filter(validClient).filter(inc => {
+      let incoming = c.clients.filter(validClient).filter(inc => {
         if (!clientCreditsAssmaa(inc)) return true;
         const reason = 'TEMP hotfix (2026-12-22): this tab is still crediting/assigning Assmaa from stale cached data — please reload';
         warnings.push(`clients(${inc.id}): dropped — ${reason}`);
@@ -2730,9 +2730,38 @@ export default async function handler(req, res) {
       // Fetched for BOTH tiers now: the member-write check always needed it,
       // and firing an assignment notification needs the same "current vs
       // incoming, same request" comparison regardless of who's writing.
-      const { data: currentRows, error: curErr } = await supabase.from('ops_clients').select('id, status, data').in('id', ids);
+      const { data: currentRows, error: curErr } = await supabase.from('ops_clients').select('id, status, data, updated_at').in('id', ids);
       if (curErr) warnings.push(`clients: ${curErr.message}`);
       const byId = new Map((currentRows || []).map(r => [r.id, r]));
+
+      // Reject stale client writes (2026-12-22): an older copy of a client
+      // must never silently overwrite a newer one. api/ops-state.js stamps
+      // every pulled client with `_srvUpdatedAt`, a round-trip of
+      // ops_clients' own `updated_at` column (auto-bumped by the existing
+      // `..._set_updated_at` BEFORE UPDATE trigger) — no new field on the
+      // client, no new migration, it just travels back unchanged on the
+      // next push since the whole object is sent as-is. Comparing it here,
+      // against the SAME row already fetched into `byId` for this one
+      // request, is exactly the "current vs incoming, same request" case
+      // rule #2 allows — never a background reconciliation pass. Fails
+      // OPEN (never blocks) when either side is missing: a brand-new
+      // client (no `cur` to compare against), or a client this tab or the
+      // incoming payload never carried a stamp for (an older build
+      // predating this field) — consistent with every other staleness/
+      // suppression guard already in this file. Every caller below
+      // (admin AND member branches) shares this one filtered `incoming`.
+      incoming = incoming.filter(inc => {
+        const cur = byId.get(inc.id);
+        const stale = cur && inc._srvUpdatedAt && cur.updated_at && inc._srvUpdatedAt !== cur.updated_at;
+        if (stale) {
+          const reason = 'this device\u2019s copy of this client is out of date — someone else saved changes to it first; reload to see the latest before editing again';
+          warnings.push(`clients(${inc.id}): dropped — stale write (this device's base ${inc._srvUpdatedAt}, current ${cur.updated_at})`);
+          rejected.push({ table: 'clients', id: inc.id, reason });
+          return false;
+        }
+        if ('_srvUpdatedAt' in inc) delete inc._srvUpdatedAt; // metadata only — never persisted into the data jsonb column
+        return true;
+      });
       const notifSettings = await getNotificationSettings(supabase);
       const assignmentEvents = [];
       const serviceUpdateEvents = [];
