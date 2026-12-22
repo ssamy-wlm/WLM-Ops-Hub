@@ -2312,6 +2312,10 @@ export default async function handler(req, res) {
   const notices = [];
   const rejected = []; // clear, explicit rejections (member out-of-scope client edits) — always surfaced
   const applied = {};
+  // TEMP (2026-12-22, see clientCreditsAssmaa()'s own comment): true once
+  // this request drops a stale client write — tells the caller's own tab
+  // to reload, so nobody has to hunt down which browser is stale by hand.
+  let assmaaStaleWriteDetected = false;
 
   try {
     const c = changes || {};
@@ -2716,7 +2720,10 @@ export default async function handler(req, res) {
     if (Array.isArray(c.clients) && c.clients.length) {
       const incoming = c.clients.filter(validClient).filter(inc => {
         if (!clientCreditsAssmaa(inc)) return true;
-        warnings.push(`clients(${inc.id}): dropped — a stale browser is still crediting/assigning Assmaa (TEMP hotfix, 2026-12-22, see CLAUDE.md)`);
+        const reason = 'TEMP hotfix (2026-12-22): this tab is still crediting/assigning Assmaa from stale cached data — please reload';
+        warnings.push(`clients(${inc.id}): dropped — ${reason}`);
+        rejected.push({ table: 'clients', id: inc.id, reason });
+        assmaaStaleWriteDetected = true;
         return false;
       });
       const ids = incoming.map(r => r.id);
@@ -3842,7 +3849,7 @@ export default async function handler(req, res) {
     if (warnings.length) {
       await logError({ endpoint: 'ops-sync', error: `${warnings.length} write warning(s)`, session, extra: { warnings, notices, rejected } });
     }
-    return res.status(200).json({ ok: true, applied, warnings, notices, rejected });
+    return res.status(200).json({ ok: true, applied, warnings, notices, rejected, forceReload: assmaaStaleWriteDetected });
   } catch (err) {
     await logError({ endpoint: 'ops-sync', error: err, session, extra: { warnings, notices, rejected } });
     return res.status(500).json({ error: err.message || 'Sync failed', warnings, notices, rejected });

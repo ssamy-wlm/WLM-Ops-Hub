@@ -2952,6 +2952,14 @@ async function _doCloudPush(){
     // Server REJECTS (not silently drops) an out-of-scope client edit with a
     // clear reason — surface it (see api/ops-sync.js checkMemberClientWrite()).
     const body = await res.json().catch(()=>({}));
+    // TEMP (2026-12-22, see api/ops-sync.js's clientCreditsAssmaa() comment):
+    // the server just dropped a stale client write this tab sent — reload so
+    // its cached copy stops resending it.
+    if(body.forceReload){
+      if(typeof showToast==='function') showToast('Reloading — this tab has stale data', 'error');
+      setTimeout(()=>window.location.reload(), 600);
+      return;
+    }
     if(Array.isArray(body.rejected) && body.rejected.length && typeof showToast==='function'){
       showToast(`Not saved: ${body.rejected[0].reason}`, 'error');
     }
