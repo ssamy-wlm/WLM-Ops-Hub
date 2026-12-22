@@ -10478,6 +10478,20 @@ async function cloudPushAll(silent=false){
       catch{ try{ detail = ': '+(await res.text()).slice(0,150); }catch{} }
       throw new Error(`HTTP ${res.status}${detail}`);
     }
+    const pushBody = await res.json().catch(()=>({}));
+    // TEMP (2026-12-22, see api/ops-sync.js's clientCreditsAssmaa() comment):
+    // the server just dropped a stale client write this tab sent. A reload
+    // ALONE would not stop the loop — localStorage (and its dirty snapshot)
+    // survive a reload untouched, so the same stale record would still read
+    // as dirty and get pushed again right after. Pull fresh server state
+    // FIRST (overwrites both localStorage and the snapshot with the real,
+    // non-stale row), THEN reload.
+    if(pushBody.forceReload){
+      showToast('🔄 Reloading — this tab has stale data');
+      await cloudPullAll(true);
+      setTimeout(()=>window.location.reload(), 600);
+      return true;
+    }
     if(newTombs.length){ try{ localStorage.setItem('wl_tombstones_sent', JSON.stringify([...alreadySent, ...newTombs])); }catch(e){} }
     if(newOrgNodeTombs.length){ try{ localStorage.setItem('wl_org_node_tombstones_sent', JSON.stringify([...orgNodeAlreadySent, ...newOrgNodeTombs])); }catch(e){} }
     if(newOrgLinkTombs.length){ try{ localStorage.setItem('wl_org_link_tombstones_sent', JSON.stringify([...orgLinkAlreadySent, ...newOrgLinkTombs])); }catch(e){} }
