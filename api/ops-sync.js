@@ -2741,14 +2741,37 @@ export default async function handler(req, res) {
 
       if (isAdmin) {
         // preserveMissingClientFields runs only on what actually reaches
-        // storage — every notification-diff loop below still compares the
-        // RAW `incoming` against `cur.data`, unaffected by the merge.
+        // storage. Full stale-data fix (2026-12-22): notification events
+        // used to be built from the RAW `incoming` payload, diffed against
+        // `cur.data` — so if ANY storage-layer guard (a DB trigger, a
+        // constraint, etc.) silently no-ops the write for a given row, a
+        // notification still fires as if it had landed. Use `.select()` on
+        // the upsert so `written` reflects what Postgres actually applied —
+        // a BEFORE UPDATE trigger that returns NULL (cancels the write for
+        // that row) means that row's id is simply absent from `written`,
+        // per Postgres's own RETURNING semantics — and diff every collector
+        // against THAT (falling back to `cur.data`, i.e. "nothing changed",
+        // for a row the trigger silently blocked) instead of the raw `inc`.
+        // A row that writes normally is unaffected: `written` equals `inc`.
         const toStore = incoming.map(inc => preserveMissingClientFields(inc, byId.get(inc.id)?.data));
-        applied.clients = await upsertRows(supabase, 'ops_clients', toStore, warnings, true);
+        const payload = toStore.map(r => ({ id: r.id, data: r, status: r.status === 'active' ? 'active' : 'inactive' }));
+        let written = [];
+        if (payload.length) {
+          const { data: writtenRows, error: upErr } = await supabase.from('ops_clients').upsert(payload, { onConflict: 'id' }).select('id, data');
+          if (upErr) { warnings.push(`clients: ${upErr.message}`); }
+          else written = writtenRows || [];
+        }
+        applied.clients = written.length;
+        const writtenById = new Map(written.map(r => [r.id, r.data]));
+        for (const inc of incoming) {
+          const cur = byId.get(inc.id);
+          if (cur && !writtenById.has(inc.id)) warnings.push(`clients(${inc.id}): write silently blocked (e.g. by a DB guard) — no notification fired for it`);
+        }
         if (notifSettings.assignment) {
           for (const inc of incoming) {
             const cur = byId.get(inc.id);
             if (!cur) continue; // brand-new client (e.g. a bulk import) — nothing to diff against
+            const after = writtenById.get(inc.id) || cur.data;
             // assignedById attached here, not by the collector functions
             // themselves (services/legacy tasks/sub-items have no such
             // stored field at all) — the caller making THIS assignment
@@ -2756,30 +2779,33 @@ export default async function handler(req, res) {
             // for the self-assign check fireAssignmentNotifications() does
             // (2026-09-03: assignment emails go to the assignee only, never
             // when they assigned it to themselves).
-            assignmentEvents.push(...collectServiceAssignmentEvents(inc, cur.data, inc).map(ev => ({ ...ev, assignedById: session.id })));
-            assignmentEvents.push(...collectTaskAssignmentEvents(inc, cur.data, inc).map(ev => ({ ...ev, assignedById: session.id })));
-            assignmentEvents.push(...collectSubitemAssignmentEvents(inc, cur.data, inc).map(ev => ({ ...ev, assignedById: session.id })));
+            assignmentEvents.push(...collectServiceAssignmentEvents(after, cur.data, after).map(ev => ({ ...ev, assignedById: session.id })));
+            assignmentEvents.push(...collectTaskAssignmentEvents(after, cur.data, after).map(ev => ({ ...ev, assignedById: session.id })));
+            assignmentEvents.push(...collectSubitemAssignmentEvents(after, cur.data, after).map(ev => ({ ...ev, assignedById: session.id })));
           }
         }
         if (notifSettings.serviceUpdate) {
           for (const inc of incoming) {
             const cur = byId.get(inc.id);
             if (!cur) continue;
-            serviceUpdateEvents.push(...collectServiceUpdateEvents(inc, cur.data, inc));
+            const after = writtenById.get(inc.id) || cur.data;
+            serviceUpdateEvents.push(...collectServiceUpdateEvents(after, cur.data, after));
           }
         }
         if (notifSettings.done) {
           for (const inc of incoming) {
             const cur = byId.get(inc.id);
             if (!cur) continue;
-            doneEvents.push(...collectServiceDoneEvents(inc, cur.data, inc));
+            const after = writtenById.get(inc.id) || cur.data;
+            doneEvents.push(...collectServiceDoneEvents(after, cur.data, after));
           }
         }
         if (notifSettings.submittedForReview) {
           for (const inc of incoming) {
             const cur = byId.get(inc.id);
             if (!cur) continue;
-            reviewEvents.push(...collectSubmittedForReviewEvents(inc, cur.data, inc));
+            const after = writtenById.get(inc.id) || cur.data;
+            reviewEvents.push(...collectSubmittedForReviewEvents(after, cur.data, after));
           }
         }
       } else {
@@ -2813,9 +2839,16 @@ export default async function handler(req, res) {
           // only ever fills in fields already absent from it, which never
           // changes what that check saw.
           const toStore = preserveMissingClientFields(safeInc, cur.data);
-          const { error: uErr } = await supabase.from('ops_clients').update({ data: { ...toStore, status: cur.status } }).eq('id', inc.id);
+          // Full stale-data fix (2026-12-22, see the admin branch's own
+          // comment above): .select() confirms what was actually written —
+          // a BEFORE UPDATE trigger that silently blocks this row (returns
+          // NULL) means `writtenRow` comes back empty, and `after` below
+          // falls back to `cur.data` (nothing changed), so no notification
+          // fires for a write the DB itself refused.
+          const { data: writtenRow, error: uErr } = await supabase.from('ops_clients').update({ data: { ...toStore, status: cur.status } }).eq('id', inc.id).select('data');
           if (uErr) { warnings.push(`clients(${inc.id}): ${uErr.message}`); continue; }
           n++;
+          const after = (writtenRow && writtenRow[0] && writtenRow[0].data) || (() => { warnings.push(`clients(${inc.id}): write silently blocked (e.g. by a DB guard) — no notification fired for it`); return cur.data; })();
           if (notifSettings.assignment) {
             // assignedById attached here, not by the collector functions
             // themselves (services/legacy tasks/sub-items have no such
@@ -2824,18 +2857,18 @@ export default async function handler(req, res) {
             // for the self-assign check fireAssignmentNotifications() does
             // (2026-09-03: assignment emails go to the assignee only, never
             // when they assigned it to themselves).
-            assignmentEvents.push(...collectServiceAssignmentEvents(safeInc, cur.data, safeInc).map(ev => ({ ...ev, assignedById: session.id })));
-            assignmentEvents.push(...collectTaskAssignmentEvents(safeInc, cur.data, safeInc).map(ev => ({ ...ev, assignedById: session.id })));
-            assignmentEvents.push(...collectSubitemAssignmentEvents(safeInc, cur.data, safeInc).map(ev => ({ ...ev, assignedById: session.id })));
+            assignmentEvents.push(...collectServiceAssignmentEvents(after, cur.data, after).map(ev => ({ ...ev, assignedById: session.id })));
+            assignmentEvents.push(...collectTaskAssignmentEvents(after, cur.data, after).map(ev => ({ ...ev, assignedById: session.id })));
+            assignmentEvents.push(...collectSubitemAssignmentEvents(after, cur.data, after).map(ev => ({ ...ev, assignedById: session.id })));
           }
           if (notifSettings.serviceUpdate) {
-            serviceUpdateEvents.push(...collectServiceUpdateEvents(safeInc, cur.data, safeInc));
+            serviceUpdateEvents.push(...collectServiceUpdateEvents(after, cur.data, after));
           }
           if (notifSettings.done) {
-            doneEvents.push(...collectServiceDoneEvents(safeInc, cur.data, safeInc));
+            doneEvents.push(...collectServiceDoneEvents(after, cur.data, after));
           }
           if (notifSettings.submittedForReview) {
-            reviewEvents.push(...collectSubmittedForReviewEvents(safeInc, cur.data, safeInc));
+            reviewEvents.push(...collectSubmittedForReviewEvents(after, cur.data, after));
           }
         }
         applied.clients = n;
