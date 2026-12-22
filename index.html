@@ -9762,6 +9762,28 @@ function _opsRecordApplied(table, asOf){
 function _opsReadSnapshot(table){
   try{ const raw = localStorage.getItem(_opsSnapKey(table)); return raw!=null ? JSON.parse(raw) : null; }catch(e){ return null; }
 }
+// Fixes a permanent-staleness bug (2026-12-22): a record's dirty-protection
+// in _applyServerArray() always re-chooses local over server while the
+// snapshot still unconditionally advances to the server's value on every
+// pull — so once ANY client record is ever locally edited, local and the
+// snapshot diverge forever, and every later unrelated server-side change
+// to that client (e.g. a newly assigned service) is silently discarded
+// forever, not just until the edit resolves. Reported live: Roggi's Auto
+// and High School Counselor's newly assigned services never showed up in
+// the member portal. Call this right after a push's outcome (accepted OR
+// rejected — both resolve the question) is known, for exactly the rows
+// that were just pushed: it syncs the snapshot to match local's current
+// value for those ids, so the very next _opsDirty() check reports them
+// clean and the next pull adopts the server's row verbatim.
+function _opsMarkResolved(table, resolvedArr){
+  if(!Array.isArray(resolvedArr) || !resolvedArr.length) return;
+  try{
+    const snap = _opsReadSnapshot(table) || [];
+    const byId = new Map(snap.map(r=>[r.id, r]));
+    resolvedArr.forEach(r=>{ if(r && r.id!=null) byId.set(r.id, r); });
+    _opsSetSnapshot(table, Array.from(byId.values()));
+  }catch(e){}
+}
 // Never let an empty/missing result from the server blank out real local
 // data — this is exactly what happened when Supabase was empty right after
 // the Phase 4 cutover: every pull returned empty arrays and every browser's
@@ -10390,6 +10412,11 @@ async function cloudPushAll(silent=false){
       throw new Error(`HTTP ${res.status}${detail}`);
     }
     const pushBody = await res.json().catch(()=>({}));
+    // Stale-dirty-forever fix (2026-12-22, see _opsMarkResolved()'s own
+    // comment above): this push's outcome for `clientsDirty` is now known
+    // (accepted or rejected) either way — stop protecting those rows as
+    // locally dirty so the pull below adopts the server's truth for them.
+    _opsMarkResolved('clients', clientsDirty);
     // TEMP (2026-12-22, see api/ops-sync.js's clientCreditsAssmaa() comment):
     // the server just dropped a stale client write this tab sent. A reload
     // ALONE would not stop the loop — localStorage (and its dirty snapshot)
