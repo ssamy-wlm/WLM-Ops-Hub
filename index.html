@@ -838,7 +838,7 @@ td .td-sub{font-size:11px;color:var(--text-light);margin-top:2px;}
 
 <!-- PWA (Option 1) — "new version available" banner. Always in the DOM;
      toggled via the .visible class from registerServiceWorker() below. -->
-<div id="pwaUpdateBanner" class="pwa-update-banner" onclick="_pwaApplyUpdate()">🔄 Update available — tap to refresh</div>
+<div id="pwaUpdateBanner" class="pwa-update-banner" onclick="_pwaApplyUpdate()">🔄 New version found — saving your work and updating…</div>
 
 <!-- ══════════════ LOGIN ══════════════ -->
 <div id="loginScreen" class="login-screen">
@@ -19791,19 +19791,35 @@ function _pwaApplyUpdate(){
   if(!_pwaWaitingWorker) return;
   _pwaWaitingWorker.postMessage('SKIP_WAITING');
 }
+// Auto-update (2026-12-22): a deployed update no longer waits for someone
+// to notice and tap the banner — save any pending local edits and pull
+// fresh data FIRST (cloudPushAll() already does both, pushing dirty
+// records then pulling), then apply the new version. _pwaUpdateHandled
+// guards against firing twice (the already-waiting-on-load check and a
+// live updatefound event could otherwise both fire for the same update);
+// the existing controllerchange listener's own `reloaded` flag is what
+// actually prevents a double reload once SKIP_WAITING is sent.
+let _pwaUpdateHandled = false;
+async function _pwaAutoUpdate(worker){
+  if(_pwaUpdateHandled) return;
+  _pwaUpdateHandled = true;
+  _pwaWaitingWorker = worker;
+  document.getElementById('pwaUpdateBanner')?.classList.add('visible');
+  try{ await cloudPushAll(true); }catch(e){}
+  _pwaApplyUpdate();
+}
 function registerServiceWorker(){
   if(!('serviceWorker' in navigator)) return;
   window.addEventListener('load', async () => {
     try{
       const reg = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
-      if(reg.waiting){ _pwaWaitingWorker = reg.waiting; document.getElementById('pwaUpdateBanner')?.classList.add('visible'); }
+      if(reg.waiting) _pwaAutoUpdate(reg.waiting);
       reg.addEventListener('updatefound', () => {
         const nw = reg.installing;
         if(!nw) return;
         nw.addEventListener('statechange', () => {
           if(nw.state === 'installed' && navigator.serviceWorker.controller){
-            _pwaWaitingWorker = nw;
-            document.getElementById('pwaUpdateBanner')?.classList.add('visible');
+            _pwaAutoUpdate(nw);
           }
         });
       });
