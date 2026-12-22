@@ -2503,25 +2503,27 @@ td .td-sub{font-size:11px;color:var(--text-light);margin-top:2px;}
             <div class="card-title">Payroll Calculator</div>
             <div class="card-sub" id="payroll-week-label">Week of —</div>
           </div>
-          <div style="display:flex;gap:8px;">
+          <div style="display:flex;gap:6px;">
             <button class="btn btn-outline btn-sm" onclick="exportPayrollCSV()">Export CSV</button>
             <button class="btn btn-outline btn-sm" onclick="emailPayrollReport()">Email Report</button>
-            <button class="btn btn-primary btn-sm" onclick="savePayrollWeek()">Save This Week</button>
           </div>
         </div>
         <div class="card-body">
           <div style="font-size:12px;color:var(--text-mid);margin-bottom:16px;">Enter hours worked for each team member. Pay is calculated based on their set hourly rate.</div>
 
-          <!-- Hubstaff sync — Super Admin/Owner only (shown/hidden with the
-               mapping panel above). Pull is a read-only preview (writes
-               nothing); Calculate fills the existing hour inputs below for
-               Sarah to review before the normal Save; Email sends the
-               already-calculated table to Sarah only. -->
+          <!-- Hubstaff sync + Save, in one row, Super Admin/Owner only
+               (shown/hidden with the mapping panel above — in practice the
+               whole Payroll tab is super-only already). Pull is a read-only
+               preview (writes nothing); Calculate fills the existing hour
+               inputs below; Save is the existing, unchanged
+               savePayrollWeek() → ops_payroll write; Email sends the
+               already-calculated, on-screen table to Sarah only. -->
           <div id="hubstaff-sync-controls" style="display:none;margin-bottom:16px;padding:12px 14px;background:rgba(45,107,182,.05);border:1px solid rgba(45,107,182,.25);border-radius:var(--radius-sm);">
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
               <button class="btn btn-outline btn-sm" onclick="hubstaffPull()">1. Pull from Hubstaff</button>
               <button class="btn btn-outline btn-sm" onclick="hubstaffCalculate()">2. Calculate</button>
-              <button class="btn btn-outline btn-sm" onclick="hubstaffEmailPayroll()">3. Email payroll to me</button>
+              <button class="btn btn-primary btn-sm" onclick="savePayrollWeek()">3. Save This Week</button>
+              <button class="btn btn-outline btn-sm" onclick="hubstaffEmailPayroll()">4. Email payroll to me</button>
             </div>
             <div id="hubstaffStagingBox" style="font-size:12px;color:var(--text-light);">No hours pulled yet.</div>
           </div>
@@ -15905,12 +15907,21 @@ async function hubstaffSaveMapping(){
 // All tracked days Mon–Sun (weekend included), per the spec — the EXISTING
 // payroll week (mon/fri, used for Save/CSV) is left completely untouched;
 // this only widens the Hubstaff pull's own range to the full 7 days.
+// Local-date formatter, not toISOString() — toISOString() converts to UTC
+// first, which shifts the date back a day for anyone west of UTC (e.g.
+// Cairo stays ahead, but a US timezone west of UTC would roll Monday
+// midnight back to Sunday). getFullYear()/getMonth()/getDate() read the
+// browser's own local calendar date, with no timezone conversion.
+function _hbLocalDateStr(d){
+  const pad = n => String(n).padStart(2,'0');
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+}
 function _hbCurrentWeekDates(){
   const now = new Date();
   const day = now.getDay();
   const mon = new Date(now); mon.setDate(now.getDate()-(day===0?6:day-1)); mon.setHours(0,0,0,0);
   const sun = new Date(mon); sun.setDate(mon.getDate()+6);
-  return { weekStart: mon.toISOString().slice(0,10), weekEnd: sun.toISOString().slice(0,10) };
+  return { weekStart: _hbLocalDateStr(mon), weekEnd: _hbLocalDateStr(sun) };
 }
 
 async function hubstaffPull(){
