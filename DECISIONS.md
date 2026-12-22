@@ -13356,6 +13356,46 @@ assumed) — the unit-test suite's real send-day/recipient/idempotency
 logic is the actual verification surface available before the real
 10th arrives.
 
+- **Temporary DB guard `ops_clients_temp_stale_guard`, added and removed
+  2026-12-22:** a stale browser tab kept resending an old copy of a client
+  still crediting/assigning Assmaa (who had left the company) to
+  assignment/review fields, firing 11 repeat "submitted for review" emails
+  on 2026-12-22. As an urgent, same-day stopgap ahead of a proper
+  application-level fix, a temporary `BEFORE UPDATE` trigger on
+  `ops_clients` (`ops_clients_temp_stale_guard` → `ops_temp_stale_guard()`)
+  was added directly to the live database: it returned `NULL` (silently
+  ignoring the write) whenever `ops_has_assmaa_assignment(new.data)` was
+  true and `ops_has_assmaa_assignment(old.data)` was false — i.e. a write
+  that would newly (re)introduce an Assmaa credit where the stored row
+  didn't already have one. That helper checked `data.services[]` and
+  `data.locations[].services[]` for `assigneeIds`/`assigneeId`/`assignee`
+  (`'assmaa'`/`'Assmaa Fouad'`) and `subitems[].assigneeId`, plus
+  `data.projects[].users` — it did **not** check `reviewSubmittedBy`. A
+  matching, deliberately broader JS-side filter
+  (`clientCreditsAssmaa()`/`mentionsAssmaa()` in `api/ops-sync.js`, PR
+  #543) was shipped the same day to drop the incoming client **before**
+  notification events were built from it (the actual root cause of the
+  repeat emails — the notification-event collectors were diffing the raw
+  incoming payload, not what the DB trigger had actually let through), and
+  surfaces a `forceReload: true` flag on the sync response so the stale
+  tab pulls fresh server state and reloads itself rather than looping.
+  Of the 91 clients stored at the time, 0 matched either guard's
+  condition — this never blocked any real, already-stored write. The DB
+  trigger itself was removed from production later the same day, once the
+  JS-side filter (PR #543) was confirmed live — it was always meant as a
+  same-day stopgap, not a standing guard; it is **not present in any
+  migration file**, since it was applied directly against the live
+  database and removed the same way, never committed to this repo. See
+  the PR #543/#544 write-ups above for the full incident and the
+  generalized notification-diff fix (diffing against what was actually
+  persisted, via `.select()` after the write, rather than the raw
+  incoming payload). **Note:** removing this trigger means nothing at the
+  database level blocks a stale/outdated client write anymore — the
+  separate, still-open application-level "reject a write older than what's
+  currently stored" guard (tracked as its own ticket, not yet designed as
+  of this entry) is what's meant to close that gap for good, this trigger
+  was never intended to be it.
+
 ## Deferred / known gaps — not built, flagged rather than silently skipped
 
 - **Pending Supabase migrations reaching prod before they're applied** —
