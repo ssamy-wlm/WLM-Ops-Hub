@@ -956,6 +956,12 @@ export default async function handler(req, res) {
         // role-aware fix).
         html: buildEmailHtml({ name: sender.name, title: ok ? `✅ Added your ${kind}` : `⚠️ Couldn't process your ${kind} email`, body, link: portalLinkForRole(sender.role) }),
         bypassDavidSuppression: true,
+        // bypassUsHolidaySuppression (2026-12-24) — same reasoning as the
+        // David bypass directly above: this is a direct reply to whatever
+        // the sender themselves just emailed in, not a passive
+        // notification reaching them, so a US-team sender still gets
+        // their confirmation on a US holiday.
+        bypassUsHolidaySuppression: true,
       });
     } catch (err) {
       await logError({ endpoint: 'inbound-email:confirmation', error: err, session: sender, extra: { emailId } });

@@ -438,18 +438,32 @@ export default async function handler(req, res) {
     // hierarchy escalation) is the ORIGINAL once-daily job — retimed from
     // 22:00 UTC (6 PM EDT / 5 PM EST) to 11:00 UTC weekdays-only (7 AM EDT /
     // 6 AM EST — always 6-7 AM ET, DST-safe) so these land as a morning
-    // briefing instead of an end-of-day one; vercel.json's own cron entry
-    // for this job is now "0 11 * * 1-5" (Mon-Fri), so this gate gets to
-    // stay a plain hour check — the weekday restriction is the schedule's
-    // job, not this code's. Still gated to one specific hour, not "not 7,"
-    // so folding the unrelated 07:00 UTC morning-reminder trigger and the
-    // 13:00/19:00 UTC overdue-nag trigger (see above) into this same
-    // handler can never double-run this block.
+    // briefing instead of an end-of-day one. Still gated to one specific
+    // hour, not "not 7," so folding the unrelated per-team morning-reminder
+    // trigger and the 13:00/19:00 UTC overdue-nag trigger (see above) into
+    // this same handler can never double-run this block.
+    //
+    // vercel.json's own cron entry for THIS endpoint is now a single hourly
+    // "0 * * * *" (2026-12-24, replacing the four separate entries this
+    // file used to have — "0 11 * * 1-5"/"0 7 * * 1-5"/"0 13 * * *"/
+    // "0 19 * * *" — which, once the per-team morning reminder above moved
+    // to its own hourly tick, left THREE of those four entries invoking
+    // this same endpoint a SECOND time at the exact hours those entries
+    // named, 11:00/13:00/19:00 UTC, every day they coincided with the
+    // hourly entry — i.e. every day). The weekday restriction this gate
+    // used to get for free from "0 11 * * 1-5" (cron day-of-week is UTC)
+    // is now enforced IN CODE instead, via the real UTC weekday — the
+    // single hourly cron entry runs every day, so this is the only place
+    // left that can stop a Saturday/Sunday digest.
+    const utcWeekday = new Date().getUTCDay(); // 0=Sun .. 6=Sat
+    const isUtcWeekday = utcWeekday >= 1 && utcWeekday <= 5;
     // The daily backup snapshot no longer runs here — see api/cron-backup.js.
-    if (utcHour !== 11) {
+    if (utcHour !== 11 || !isUtcWeekday) {
       return res.status(200).json({
         ok: true, summary, warnings,
-        skipped: OVERDUE_NAG_HOURS.has(utcHour) ? 'overdue-nag hour only — not the main 11:00 UTC job' : 'not a scheduled job hour for this endpoint',
+        skipped: utcHour !== 11
+          ? (OVERDUE_NAG_HOURS.has(utcHour) ? 'overdue-nag hour only — not the main 11:00 UTC job' : 'not a scheduled job hour for this endpoint')
+          : 'not a UTC weekday (11:00 UTC job is weekdays only)',
       });
     }
 
