@@ -176,7 +176,12 @@ export default async function handler(req, res) {
             // either way. `type: 'backup'` — sendResendEmail()'s own
             // centralized check suppresses this for David specifically;
             // every other recipient is unaffected regardless of `type`.
-            const result = await sendResendEmail({ to, subject, html, attachments: [attachment], type: 'backup' });
+            // `bypassUsHolidaySuppression: true` (2026-12-24) — the backup
+            // email is a disaster-recovery safety net, not a routine
+            // notification, exempted by the owner's own explicit
+            // instruction; a US-team super/owner admin still gets it on a
+            // US holiday, same as any other day.
+            const result = await sendResendEmail({ to, subject, html, attachments: [attachment], type: 'backup', bypassUsHolidaySuppression: true });
             if (result?.suppressed) suppressed++;
             else sent++;
           } catch (err) {

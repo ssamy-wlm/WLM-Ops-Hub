@@ -43,7 +43,11 @@ import { logError } from '../lib/errorLog.js';
 import { resolveNotifyRecipients, resolveReportRecipients, insertNotifications, personOf, DEFAULT_TEAM_NOTIF_PREFS, getApprovedLeaveIdSet } from './ops-sync.js';
 import { buildEmailHtml, sendResendEmail } from '../lib/resendClient.js';
 import { portalLinkForRole } from '../lib/portalLink.js';
-import { isWithinQuietHours } from '../lib/quietHours.js';
+import { localPartsInTz } from '../lib/quietHours.js';
+import { usHolidaysForYear, isUsHolidayDate, anyUsHolidayInRange } from '../lib/usHolidays.js';
+// Re-exported for back-compat with anything that imported these three
+// directly from this file before the 2026-12-24 move into lib/usHolidays.js.
+export { usHolidaysForYear, isUsHolidayDate, anyUsHolidayInRange };
 
 // Weekday morning "log your tasks" reminder (2026-09-07, hardcoded
 // 3-person list retired 2026-10-14). Sent via the same Resend setup every
@@ -62,78 +66,16 @@ import { isWithinQuietHours } from '../lib/quietHours.js';
 const OVERDUE_ESCALATION_THRESHOLD = 5;
 
 // Twice-daily overdue self-nag (2026-09-18) — 8 AM + 2 PM EST, fixed
-// UTC-5 (no DST adjustment), matching this file's own established
-// EST-as-a-fixed-offset convention (see cairoLocalParts()'s own comment
-// on the identical tradeoff for Cairo). vercel.json's matching cron
-// entries are "0 13 * * *"/"0 19 * * *" — deliberately EVERY day, not
-// weekday-only like the 07:00/11:00 jobs, because this block deliberately
-// does NOT bypass quiet hours (see its own comment below) — per-team
-// quiet hours are what suppresses a weekend send here, not the schedule.
+// UTC-5 (no DST adjustment) — unlike the morning "log your tasks"
+// reminder above (rebuilt 2026-12-24 to use lib/quietHours.js's
+// localPartsInTz() for a real DST-aware per-team local hour), this nag
+// keeps its original fixed-UTC-offset design; not revisited here.
+// vercel.json's matching cron entries are "0 13 * * *"/"0 19 * * *" —
+// deliberately EVERY day, not weekday-only like the 07:00/11:00 jobs,
+// because this block deliberately does NOT bypass quiet hours (see its
+// own comment below) — per-team quiet hours are what suppresses a
+// weekend send here, not the schedule.
 const OVERDUE_NAG_HOURS = new Set([13, 19]);
-
-// Vercel Hobby crons are fixed-UTC and don't shift for DST, but Cairo does
-// (UTC+2 in winter, UTC+3 in summer). The originally-preferred design —
-// firing this endpoint at BOTH 07:00 and 08:00 UTC so whichever one lands on
-// the real Cairo 10:00 hour sends — turned out not to work: Vercel's Hobby
-// plan rejects any SINGLE cron expression that fires more than once a day
-// (confirmed live: "0 7,8,22 * * *" failed the preview deploy with exactly
-// that error), even though two SEPARATE entries, each firing at most once a
-// day, deploy fine (also confirmed live). So vercel.json instead has two
-// entries: the pre-existing digest-cron entry (then "0 22 * * *", since
-// retimed to "0 11 * * 1-5" — see the weekday-mornings retiming entry) and a new
-// "0 7 * * 1-5" (weekdays only) for this reminder — the single-trigger
-// fallback the original task spec explicitly authorized for exactly this
-// case, with the accepted tradeoff that in winter (Cairo UTC+2) this lands
-// at ~9:00am Cairo instead of 10:00am; in summer (Cairo UTC+3) it's exactly
-// 10:00am. Flagged to Sarah in the PR description — not silently absorbed.
-function cairoLocalParts(now) {
-  const fmt = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'Africa/Cairo', hour12: false,
-    year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', weekday: 'short',
-  });
-  const parts = Object.fromEntries(fmt.formatToParts(now).map(p => [p.type, p.value]));
-  let hour = parseInt(parts.hour, 10);
-  if (hour === 24) hour = 0; // some engines report midnight as "24" with hour12:false
-  return { dateStr: `${parts.year}-${parts.month}-${parts.day}`, hour, weekday: parts.weekday };
-}
-
-// US paid-holiday calendar (2026-11-17, corrected 2026-12-22 — the real
-// list is only New Year's Day and Christmas Day) — computed on the fly
-// per calendar year (never written to any table — rule #2/CLAUDE.md, no
-// load-time or background data mutation). Hand-duplicated in
-// index.html/user.html too (rule #3 — zero shared code across the three
-// frontends/backend).
-function _usDs(y, m, d) { return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`; }
-export function usHolidaysForYear(year) {
-  return [
-    { date: _usDs(year, 1, 1), name: "New Year's Day" },
-    { date: _usDs(year, 12, 25), name: 'Christmas Day' },
-  ];
-}
-// Fail-open by design (per the ticket's own instruction): any error in the
-// date math returns null/false rather than throwing — a bug here must
-// never be able to crash a suppression loop and silently drop a REAL
-// alert for everyone (US and Egypt alike). Scoped to team==='US' at every
-// call site, never applied unconditionally.
-export function isUsHolidayDate(dateStr) {
-  try {
-    const year = Number(String(dateStr || '').slice(0, 4));
-    if (!year || !dateStr) return null;
-    return usHolidaysForYear(year).find(h => h.date === dateStr) || null;
-  } catch { return null; }
-}
-export function anyUsHolidayInRange(startStr, endStr) {
-  try {
-    if (!startStr || !endStr) return false;
-    let d = new Date(`${startStr}T00:00:00Z`);
-    const end = new Date(`${endStr}T00:00:00Z`);
-    while (d <= end) {
-      if (isUsHolidayDate(d.toISOString().slice(0, 10))) return true;
-      d.setUTCDate(d.getUTCDate() + 1);
-    }
-    return false;
-  } catch { return false; }
-}
 
 function isInactiveService(s) { return s.status === 'cancelled' || s.status === 'archived'; }
 // Shared "is this client active" rule (2026-10-05) — the same literal
@@ -248,103 +190,137 @@ export default async function handler(req, res) {
   const utcHour = new Date().getUTCHours();
 
   try {
-    // ── Weekday morning "log your tasks" reminder — the 07:00 UTC weekday
-    // invocation only (vercel.json's own "0 7 * * 1-5" entry — see the header
-    // comment on cairoLocalParts() above for why this is a single trigger,
-    // not a 07:00/08:00 pair). Entirely independent of the 11:00 UTC block
-    // below — runs in its own try/catch so a failure here can never affect
-    // the overdue/backup work, and vice versa. The Cairo weekday check below
-    // is a defense-in-depth safety net (the cron's own "1-5" already
-    // restricts this), not the primary guard.
-    if (utcHour === 7) {
+    // ── Morning "log your tasks" reminder — rebuilt (2026-12-24) to fire at
+    // each TEAM's OWN real local time, DST-aware via lib/quietHours.js's
+    // localPartsInTz() (never a fixed UTC hour, which drifts across a DST
+    // boundary — CLAUDE.md's "Cron / utcHour lockstep" lesson): Egypt
+    // 10:00 Africa/Cairo, US 07:00 America/New_York, both on that team's
+    // OWN local weekday. vercel.json's matching cron entry is now
+    // "0 * * * *" (hourly, every day — the same "hourly tick + in-handler
+    // local-time gate" pattern already established by
+    // api/cron-backlinks-reminder.js/api/cron-hydropure-review-reminder.js/
+    // api/cron-pto-report.js), so this block now runs on every invocation
+    // and gates itself per team — a fast no-op on every hour that isn't a
+    // team's own target hour. Entirely independent of the 11:00 UTC block
+    // below and the 13:00/19:00 UTC overdue-nag block (own try/catch per
+    // team, can never affect either, and neither of those two existing
+    // jobs/schedules is touched by this change).
+    //
+    // Each team gets its OWN "already sent today" stamp
+    // (`dailyTaskReminderState:<team>`, keyed on THAT team's own local
+    // calendar date) so one team's send can never block, double-fire, or
+    // be confused with the other's — including right after one team's
+    // local midnight while the other's calendar date hasn't rolled over
+    // yet.
+    //
+    // Deliberately bypasses per-team quiet hours (lib/quietHours.js) for
+    // this reminder — same reasoning as the 11:00 UTC digest's own
+    // exemption (CLAUDE.md's "Digest timing" lesson): quiet hours exist to
+    // suppress a WEEKEND send, and this reminder only ever fires on that
+    // team's own local weekday, so quiet hours are structurally
+    // irrelevant here — EXCEPT the US quiet window runs Fri 18:00 -> Mon
+    // 08:00 America/New_York, which would otherwise still catch this
+    // reminder's own Monday 07:00 target hour (it ends at 08:00, after
+    // 07:00) — exactly the "Monday 7 AM US must not be blocked by quiet
+    // hours" requirement. Leave-suppression (getApprovedLeaveIdSet) and
+    // the US-holiday suppression below are both kept.
+    //
+    // Recipients: Egypt is unchanged in spirit — active members (team
+    // 'Egypt' or no team set, matching this codebase's existing
+    // `team || 'Egypt'` default convention) with an email on file; this is
+    // now explicitly filtered to Egypt (it used to be every active member
+    // regardless of team, sent once at a single UTC hour) so the new
+    // per-team schedule can't double-send to a US person at both teams'
+    // trigger times. US now ALSO includes active admins (David/Jacob/Abby
+    // asked for by name), deduped against a linked dual-role admin/user
+    // pair via the same canonical-id convention the overdue-nag/
+    // hierarchy-escalation blocks below already use (skip a linked admin
+    // row — it's already represented via its employee counterpart) — so a
+    // dual-role person is never emailed twice under both identities.
+    const DAILY_TASK_REMINDER_TEAMS = [
+      { team: 'Egypt', tz: 'Africa/Cairo', hour: 10 },
+      { team: 'US', tz: 'America/New_York', hour: 7 },
+    ];
+    summary.dailyTaskReminder = {};
+    for (const cfg of DAILY_TASK_REMINDER_TEAMS) {
       try {
-        const cairo = cairoLocalParts(new Date());
-        const isWeekday = cairo.weekday !== 'Sat' && cairo.weekday !== 'Sun';
-        if (isWeekday) {
-          const { data: reminderState } = await supabase.from('ops_settings').select('data').eq('key', 'dailyTaskReminderState').maybeSingle();
-          if (reminderState?.data?.lastSentDate === cairo.dateStr) {
-            summary.dailyTaskReminder = 'already sent today';
-          } else {
-            // Stamp BEFORE sending, so this can never fire twice for the same
-            // Cairo calendar day — including if every send below fails, or on
-            // any duplicate/retry invocation.
-            const { error: stampErr } = await supabase.from('ops_settings')
-              .upsert({ key: 'dailyTaskReminderState', data: { lastSentDate: cairo.dateStr } }, { onConflict: 'key' });
-            if (stampErr) warnings.push(`dailyTaskReminderState stamp: ${stampErr.message}`);
-
-            // Quiet-hours check (2026-09-13) — this send site is the one
-            // place in this file that emails via sendResendEmail() DIRECTLY
-            // rather than through insertNotifications(), since this isn't
-            // tied to a real event on a real record. Falls back to the
-            // Egypt/default window (matching this codebase's own established
-            // `team || 'Egypt'` convention) via `u.team` directly — no
-            // separate lookup needed since dtrUsers below already carries it.
-            // In practice this cron only ever fires weekday mornings
-            // (vercel.json's "0 7 * * 1-5"), which never overlaps either
-            // team's Fri-evening-through-Mon-morning window — so this is a
-            // defensive, always-correct check, not one expected to actually
-            // suppress anything under the current schedule.
-            const { users: dtrUsers, admins: dtrAdmins } = await loadDirectory(supabase);
-            // Leave-aware alerts (2026-10-14) — don't nudge someone to "add
-            // your tasks" while they're on approved leave. Each recipient's
-            // own `u.id` is canonicalized with this block's own canonMap
-            // before checking the leave set, same convention as every other
-            // per-person signal in this file. Window is {cairo.dateStr,
-            // cairo.dateStr} — this block's own already-computed run-day
-            // date, not a new clock. Fail-open: a leave-read error yields an
-            // empty set, so this reminder still sends (never silently hides
-            // by failing closed).
-            const dtrCanonMap = buildCanonicalIdMap(dtrUsers, dtrAdmins);
-            const onLeaveTodayDtr = await getApprovedLeaveIdSet(supabase, { startDate: cairo.dateStr, endDate: cairo.dateStr }, warnings, { users: dtrUsers, admins: dtrAdmins });
-            // Dynamic recipient list (2026-10-14, replacing the old hardcoded
-            // 3-person DAILY_TASK_REMINDER_RECIPIENTS) — every active member
-            // with an email on file. Admins are deliberately excluded here;
-            // they get escalation emails instead (see this file's hierarchy-
-            // escalation block below) — if the owner wants admins included
-            // too that's a separate, explicitly-confirmed decision.
-            const dtrRecipients = dtrUsers.filter(u => u.status !== 'inactive' && u.email);
-            let sent = 0;
-            let suppressed = 0;
-            for (const u of dtrRecipients) {
-              if (isWithinQuietHours(u.team, new Date())) { suppressed++; continue; }
-              if (onLeaveTodayDtr.has(canonicalId(u.id, dtrCanonMap))) { suppressed++; continue; }
-              // US paid-holiday suppression (2026-11-17) — scoped strictly
-              // to team==='US'; Egypt team is never affected. cairo.dateStr
-              // is this block's own already-computed run-day date (same
-              // date the leave-window check above already uses).
-              if (u.team === 'US' && isUsHolidayDate(cairo.dateStr)) { suppressed++; continue; }
-              try {
-                const html = buildEmailHtml({
-                  name: u.name,
-                  title: 'Good morning — add your tasks for today.',
-                  body: "Quick reminder to log today's workload/tasks in the Ops Hub before the morning meeting.",
-                  // dtrRecipients (above) is filtered straight from
-                  // ops_users and deliberately excludes admins — every
-                  // recipient here really is an employee, so 'user' is
-                  // the correct, not just a convenient, role (2026-11-30,
-                  // "Open Ops Hub" button role-aware fix).
-                  link: portalLinkForRole('user'),
-                });
-                // David email overhaul audit (2026-09-28) — `type` passed as
-                // defense-in-depth so this list could never silently start
-                // reaching him if his own `status`/email ever qualify him
-                // here without anyone re-checking his allowlist.
-                const result = await sendResendEmail({ to: u.email, subject: 'Good morning — add your tasks for today.', html, type: 'dailyTaskReminder' });
-                if (result?.suppressed) suppressed++;
-                else sent++;
-              } catch (err) {
-                await logError({ endpoint: 'cron-overdue-check:dailyTaskReminder', error: err, extra: { recipient: u.email } });
-                warnings.push(`dailyTaskReminder send (${u.email}): ${err.message}`);
-              }
-            }
-            summary.dailyTaskReminder = `sent ${sent}/${dtrRecipients.length}${suppressed ? ` (${suppressed} suppressed — quiet hours/leave/David allowlist)` : ''}`;
-          }
-        } else {
-          summary.dailyTaskReminder = 'not a Cairo weekday (safety-net check — the cron schedule itself already restricts to weekdays)';
+        const local = localPartsInTz(new Date(), cfg.tz);
+        const isWeekday = local.weekday !== 'Sat' && local.weekday !== 'Sun';
+        const dateStr = `${local.year}-${String(local.month).padStart(2, '0')}-${String(local.day).padStart(2, '0')}`;
+        if (!isWeekday || local.hour !== cfg.hour) {
+          summary.dailyTaskReminder[cfg.team] = !isWeekday ? `not a ${cfg.tz} weekday` : 'not due this hour';
+          continue;
         }
+        const stampKey = `dailyTaskReminderState:${cfg.team}`;
+        const { data: reminderState } = await supabase.from('ops_settings').select('data').eq('key', stampKey).maybeSingle();
+        if (reminderState?.data?.lastSentDate === dateStr) {
+          summary.dailyTaskReminder[cfg.team] = 'already sent today';
+          continue;
+        }
+        // Stamp BEFORE sending, so this can never double-fire for the same
+        // local calendar day — including if every send below fails, or on
+        // any duplicate/retry invocation.
+        const { error: stampErr } = await supabase.from('ops_settings')
+          .upsert({ key: stampKey, data: { lastSentDate: dateStr } }, { onConflict: 'key' });
+        if (stampErr) warnings.push(`${stampKey} stamp: ${stampErr.message}`);
+
+        const { users: dtrUsers, admins: dtrAdmins } = await loadDirectory(supabase);
+        const dtrCanonMap = buildCanonicalIdMap(dtrUsers, dtrAdmins);
+        // Leave-aware alerts (2026-10-14, kept 2026-12-24) — don't nudge
+        // someone to "add your tasks" while they're on approved leave.
+        // Window is {dateStr, dateStr} — this team's own already-computed
+        // local run date. Fail-open: a leave-read error yields an empty
+        // set, so this reminder still sends (never silently hides by
+        // failing closed).
+        const onLeaveTodayDtr = await getApprovedLeaveIdSet(supabase, { startDate: dateStr, endDate: dateStr }, warnings, { users: dtrUsers, admins: dtrAdmins });
+
+        let recipients;
+        if (cfg.team === 'Egypt') {
+          recipients = dtrUsers
+            .filter(u => u.status !== 'inactive' && u.email && (u.team || 'Egypt') === 'Egypt')
+            .map(u => ({ ...u, kind: 'user' }));
+        } else {
+          const usMembers = dtrUsers
+            .filter(u => u.status !== 'inactive' && u.email && u.team === 'US')
+            .map(u => ({ ...u, kind: 'user' }));
+          const usAdmins = dtrAdmins
+            .filter(a => a.status !== 'inactive' && a.email && a.team === 'US' && !dtrCanonMap.has(a.id))
+            .map(a => ({ ...a, kind: 'admin' }));
+          recipients = [...usMembers, ...usAdmins];
+        }
+
+        let sent = 0;
+        let suppressed = 0;
+        for (const p of recipients) {
+          if (onLeaveTodayDtr.has(canonicalId(p.id, dtrCanonMap))) { suppressed++; continue; }
+          // US paid-holiday suppression (2026-11-17, kept 2026-12-24) —
+          // scoped strictly to team==='US'; Egypt is never affected.
+          // dateStr is this team's own already-computed local run date.
+          if (cfg.team === 'US' && isUsHolidayDate(dateStr)) { suppressed++; continue; }
+          try {
+            const html = buildEmailHtml({
+              name: p.name,
+              title: 'Good morning — add your tasks for today.',
+              body: "Quick reminder to log today's workload/tasks in the Ops Hub before the morning meeting.",
+              link: portalLinkForRole(p.kind),
+            });
+            // David email overhaul audit (2026-09-28) — `type` passed so
+            // this list could never silently start reaching him beyond
+            // his allowlist without anyone re-checking it; 'dailyTaskReminder'
+            // was added to that allowlist (lib/resendClient.js, 2026-12-24)
+            // specifically so he (a US admin) now actually gets this.
+            const result = await sendResendEmail({ to: p.email, subject: 'Good morning — add your tasks for today.', html, type: 'dailyTaskReminder' });
+            if (result?.suppressed) suppressed++;
+            else sent++;
+          } catch (err) {
+            await logError({ endpoint: 'cron-overdue-check:dailyTaskReminder', error: err, extra: { recipient: p.email, team: cfg.team } });
+            warnings.push(`dailyTaskReminder send (${p.email}): ${err.message}`);
+          }
+        }
+        summary.dailyTaskReminder[cfg.team] = `sent ${sent}/${recipients.length}${suppressed ? ` (${suppressed} suppressed — leave/US holiday/David allowlist)` : ''}`;
       } catch (err) {
-        await logError({ endpoint: 'cron-overdue-check:dailyTaskReminder', error: err });
-        warnings.push(`dailyTaskReminder: ${err.message}`);
+        await logError({ endpoint: 'cron-overdue-check:dailyTaskReminder', error: err, extra: { team: cfg.team } });
+        warnings.push(`dailyTaskReminder (${cfg.team}): ${err.message}`);
       }
     }
 
