@@ -126,7 +126,11 @@ export default async function handler(req, res) {
     // account; addAdmin()/addUser() both already reject a duplicate email
     // before this endpoint is ever reached) the safe default is still to
     // suppress, same as every other Resend-sending path in this codebase.
-    await sendResendEmail({ to: email, subject, html, type: 'welcomeInvite' });
+    // bypassUsHolidaySuppression: true (2026-12-24) — invitation emails are
+    // exempt from the US-holiday email suppression (owner's own explicit
+    // instruction) — a new US-team hire/admin still gets their credentials
+    // the moment this endpoint is called, regardless of the date.
+    await sendResendEmail({ to: email, subject, html, type: 'welcomeInvite', bypassUsHolidaySuppression: true });
   } catch (err) {
     await logError({ endpoint: 'send-welcome-email', error: err, session, extra: { to: email, kind } });
     return res.status(500).json({ error: err.message || 'Failed to send invitation email' });
@@ -141,7 +145,7 @@ export default async function handler(req, res) {
     const confirmSubject = `Invitation sent — ${name}`;
     const confirmBody = `The ${kind === 'admin' ? 'admin' : 'team'} invitation for ${name} was sent directly to ${email}.`;
     const confirmHtml = buildEmailHtml({ name: 'Sarah', title: confirmSubject, body: confirmBody, link: safeHubUrl });
-    await sendResendEmail({ to: ADMIN_CONFIRMATION_EMAIL, subject: confirmSubject, html: confirmHtml, type: 'welcomeInviteConfirmation' });
+    await sendResendEmail({ to: ADMIN_CONFIRMATION_EMAIL, subject: confirmSubject, html: confirmHtml, type: 'welcomeInviteConfirmation', bypassUsHolidaySuppression: true });
   } catch (err) {
     await logError({ endpoint: 'send-welcome-email:adminConfirmation', error: err, session, extra: { to: email, kind } });
   }
