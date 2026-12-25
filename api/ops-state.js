@@ -146,7 +146,7 @@ export default async function handler(req, res) {
       Promise.all([
         supabase.from('ops_users').select('id, data'),
         supabase.from('ops_admins').select('id, data'),
-        fetchAllRows(() => supabase.from('ops_clients').select('id, status, data'), q => q.order('id', { ascending: true })),
+        fetchAllRows(() => supabase.from('ops_clients').select('id, status, data, updated_at'), q => q.order('id', { ascending: true })),
         supabase.from('ops_goals').select('id, data'),
         supabase.from('ops_feed').select('id, data').order('created_at', { ascending: false }).limit(300),
         // Overview's "Recent Activity" needs client-service events specifically
@@ -224,7 +224,18 @@ export default async function handler(req, res) {
 
     let users = rows(usersQ.data).filter(u => !deletedIds.has(u.id));
     let admins = rows(adminsQ.data);
-    const clients = (clientsQ.data || []).map(r => ({ id: r.id, status: r.status, ...r.data }));
+    // _srvUpdatedAt (2026-12-22, "reject stale client writes"): round-trips
+    // ops_clients' own `updated_at` column (auto-bumped by the existing
+    // `ops_clients_set_updated_at` BEFORE UPDATE trigger — see
+    // supabase/migrations/20260629130000_ops_hub_core_schema.sql) back to
+    // the frontend as a plain property on each client. Every write sends
+    // the whole client object, so this travels back unchanged on the next
+    // push with no extra plumbing — api/ops-sync.js compares it against
+    // the row's current updated_at, in the same request, to detect a write
+    // based on an older copy than what's actually stored. Appended AFTER
+    // the `...r.data` spread so a (non-existent, but just in case) same-
+    // named field inside data could never shadow it.
+    const clients = (clientsQ.data || []).map(r => ({ id: r.id, status: r.status, ...r.data, _srvUpdatedAt: r.updated_at }));
     let goals = rows(goalsQ.data);
     let feed = rows(feedQ.data);
     // Never a sensitive type by construction (SENSITIVE_FEED_TYPES only ever

@@ -10435,6 +10435,19 @@ async function cloudPushAll(silent=false){
     if(newOrgLinkTombs.length){ try{ localStorage.setItem('wl_org_link_tombstones_sent', JSON.stringify([...orgLinkAlreadySent, ...newOrgLinkTombs])); }catch(e){} }
     if(newTaskTombs.length){ try{ localStorage.setItem('wl_task_tombstones_sent', JSON.stringify([...taskAlreadySent, ...newTaskTombs])); }catch(e){} }
 
+    // Stale-write guard (2026-12-22, see api/ops-sync.js's clientVersions
+    // comment): patch this tab's own _srvUpdatedAt stamp immediately from
+    // the server's just-written value, without waiting for the pull right
+    // below — closes the window where editing the SAME client again before
+    // that pull round-trips would otherwise compare against this tab's own
+    // now-outdated base and be wrongly rejected as stale.
+    if(pushBody.clientVersions && Object.keys(pushBody.clientVersions).length){
+      const arr = _getClientDB();
+      let changed = false;
+      arr.forEach(c => { if(c && pushBody.clientVersions[c.id] !== undefined){ c._srvUpdatedAt = pushBody.clientVersions[c.id]; changed = true; } });
+      if(changed) _saveClientDB(arr);
+    }
+
     // Refresh from the server so this device reflects exactly what's stored,
     // including anything else that changed concurrently.
     await cloudPullAll(true);

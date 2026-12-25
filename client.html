@@ -3000,6 +3000,18 @@ async function _doCloudPush(){
     if(Array.isArray(body.rejected) && body.rejected.length && typeof showToast==='function'){
       showToast(`Not saved: ${body.rejected[0].reason}`, 'error');
     }
+    // Stale-write guard (2026-12-22, see api/ops-sync.js's clientVersions
+    // comment): patch this tab's own _srvUpdatedAt stamp immediately from
+    // the server's just-written value, without waiting for the pull below
+    // — closes the window where editing the SAME client again before that
+    // pull round-trips would otherwise compare against this tab's own
+    // now-outdated base and be wrongly rejected as stale.
+    if(body.clientVersions && Object.keys(body.clientVersions).length){
+      const arr = db(CL_KEYS.clients)||[];
+      let changed = false;
+      arr.forEach(c => { if(c && body.clientVersions[c.id] !== undefined){ c._srvUpdatedAt = body.clientVersions[c.id]; changed = true; } });
+      if(changed) dbSave(CL_KEYS.clients, arr);
+    }
     if(changes.settings && changes.settings.serviceCatalog && body.applied && body.applied.serviceCatalog){
       localStorage.removeItem('wl_catalog_dirty');
     }

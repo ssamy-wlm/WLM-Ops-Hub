@@ -2318,6 +2318,20 @@ async function cloudPushData(opts){
       if(toastRejections.length) showToast(`❌ Not saved: ${toastRejections[0].reason}`);
     }
     if(newDtTaskTombs.length){ try{ localStorage.setItem('wl_dt_task_tombstones_sent', JSON.stringify([...dtTaskTombsSent, ...newDtTaskTombs])); }catch(e){} }
+    // Stale-write guard (2026-12-22, see api/ops-sync.js's clientVersions
+    // comment): patch this tab's own _srvUpdatedAt stamp immediately from
+    // the server's just-written value, without waiting for the pull right
+    // below — closes the window where editing the SAME client again before
+    // that pull round-trips would otherwise compare against this tab's own
+    // now-outdated base and be wrongly rejected as stale.
+    if(body.clientVersions && Object.keys(body.clientVersions).length){
+      try{
+        const arr = JSON.parse(localStorage.getItem('wl_clients_db')||'[]');
+        let changed = false;
+        arr.forEach(c => { if(c && body.clientVersions[c.id] !== undefined){ c._srvUpdatedAt = body.clientVersions[c.id]; changed = true; } });
+        if(changed) localStorage.setItem('wl_clients_db', JSON.stringify(arr));
+      }catch(e){}
+    }
     // Refresh from the server so this device reflects exactly what was accepted.
     await cloudFetchUsers();
     localStorage.setItem('wl_cloud_last_sync', new Date().toISOString());
