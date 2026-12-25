@@ -16,12 +16,18 @@
 //   'michaelPreview' — sums one mapped member's tracked hours over an
 //     admin-picked, inclusive date range (not tied to a Mon–Sun week),
 //     for api/payroll-run-michael.js's "Pull from Hubstaff" button.
-//     Read-only, same as 'preview'.
+//     Read-only, same as 'preview'. Unlike 'preview', this excludes any
+//     approved time-off/company-holiday seconds already folded into
+//     Hubstaff's tracked total — payroll-run-michael.js shows holiday
+//     hours on its own line, so Hubstaff's own holiday credit must come
+//     out of "worked" first or the app double-counts it. The weekly
+//     'preview' pull above does NOT add holiday/PTO separately, so it
+//     keeps the raw tracked total untouched.
 import { getSupabaseAdmin } from '../lib/supabaseAdmin.js';
 import { requireSession, tierOf } from '../lib/opsSession.js';
 import { logError } from '../lib/errorLog.js';
 import { sendResendEmail } from '../lib/resendClient.js';
-import { getWeeklyTrackedSecondsByUser } from '../lib/hubstaffClient.js';
+import { getWeeklyTrackedSecondsByUser, getIndividualWorkedSecondsExcludingTimeOff } from '../lib/hubstaffClient.js';
 
 const MAPPING_KEY = 'hubstaffMemberMapping';
 const SARAH_EMAIL = 'ssamy@weblightmedia.com';
@@ -76,8 +82,7 @@ async function handleMichaelPreview(req, res, session, supabase) {
   if (!hubstaffUserId) {
     return res.status(200).json({ hours: 0, minutes: 0, warning: 'Not mapped to a Hubstaff member yet — map them in Hubstaff Member Mapping first.' });
   }
-  const secondsByHubstaffId = await getWeeklyTrackedSecondsByUser(dateFrom, dateTo);
-  const seconds = secondsByHubstaffId[hubstaffUserId] || secondsByHubstaffId[Number(hubstaffUserId)] || 0;
+  const seconds = await getIndividualWorkedSecondsExcludingTimeOff(hubstaffUserId, dateFrom, dateTo);
   return res.status(200).json({ hours: Math.floor(seconds / 3600), minutes: Math.floor((seconds % 3600) / 60) });
 }
 
