@@ -3878,6 +3878,45 @@ Don't relitigate them without an explicit decision from the user.
   confirmation that the migration is actually applied before this is
   fully closed, which depends on the schema-drift panel, not on the
   OAuth app being ready.
+- Michael's Timesheet Email simplified, then fixed for a real holiday
+  double-count (2026-12-25 — **merged**, PR #554 then PR #555,
+  `index.html`+`lib/hubstaffClient.js`+`api/hubstaff-sync.js`): PR #554
+  simplified the card to a Month picker + two buttons ("1–15"/"16–end of
+  month"), each pulling Michael's Hubstaff hours for that half-month,
+  auto-filling holiday days/hours, and showing a short summary (worked,
+  holiday, total, amount) with an "Edit" link for hand changes — replacing
+  the old From/To boxes + separate Pull button. PR #555 then fixed a real
+  reported bug: Hubstaff's daily tracked total for a day can already
+  include an approved holiday/time-off credit, so the pull was adding its
+  own Holiday Hours line on top of hours Hubstaff had already counted —
+  double-counting Christmas. **Scoped to Michael's individual pull only,
+  per explicit correction** — the weekly team payroll pull
+  (`getWeeklyTrackedSecondsByUser`) is untouched and still returns
+  Hubstaff's raw tracked total with no subtraction, since that calculator
+  has no separate holiday line and must keep holiday/PTO hours inside the
+  weekly total. The new, separate `getIndividualWorkedSecondsExcludingTimeOff`
+  (used only by `michaelPreview`) subtracts a day's approved time-off
+  credit from `activities/daily`'s tracked seconds first, clamped at 0 so
+  real tracked time is never dropped. Also checks Hubstaff's separate
+  Holidays API (`GET /holidays`) — a company holiday like Christmas can
+  exist there with no per-member `time_off_requests` row at all; when both
+  sources describe the same date, the larger credit is used, never the
+  sum, so the same day is never subtracted twice. Verified only against
+  mocked Hubstaff responses (5 cases: weekly pull regression/no extra API
+  calls, an approved-request holiday, a Holidays-API-only holiday with no
+  matching request, both sources on the same date not double-subtracted,
+  real work alongside a holiday credit preserved) — **no live
+  `HUBSTAFF_PAT` exists in this environment (rule #11 extended to
+  Hubstaff)**, so none of this was ever checked against real December
+  data. **The owner merged PR #555 directly on GitHub right after the
+  Vercel preview build succeeded**, ahead of the explicit "test with the
+  real December data before merging" / "don't merge until I confirm" hold
+  this agent had stated and was honoring — same pattern as several other
+  owner-direct merges in this log. This agent never confirmed the fix
+  against real Hubstaff data and still cannot. **Still needed:** someone
+  with real Hubstaff access should confirm, for a real past pay period
+  with a known holiday, that Michael's pull's worked/holiday/total split
+  matches reality and that the weekly team pull total is unaffected.
 - Open — Phase 2: deferred `salesFunnelLevel`/`earnsCommission` edit-payload
   exclusion (now unblocked by #400); transcript-truncation intake loss;
   assignment-email rate-limiting; error-log pruning (broken `archived_at`
