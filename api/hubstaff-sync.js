@@ -13,6 +13,10 @@
 //     _computePayrollRow()/calcPayroll() — never recomputed here) and
 //     emails it to Sarah only via the existing Resend path. No CSV, no
 //     send to David (Sarah forwards herself, per the spec).
+//   'michaelPreview' — sums one mapped member's tracked hours over an
+//     admin-picked, inclusive date range (not tied to a Mon–Sun week),
+//     for api/payroll-run-michael.js's "Pull from Hubstaff" button.
+//     Read-only, same as 'preview'.
 import { getSupabaseAdmin } from '../lib/supabaseAdmin.js';
 import { requireSession, tierOf } from '../lib/opsSession.js';
 import { logError } from '../lib/errorLog.js';
@@ -58,6 +62,23 @@ async function handlePreview(req, res, session, supabase) {
     };
   });
   return res.status(200).json({ rows });
+}
+
+async function handleMichaelPreview(req, res, session, supabase) {
+  const { opsUserId, dateFrom, dateTo } = req.body || {};
+  if (!opsUserId || !dateFrom || !dateTo) {
+    return res.status(400).json({ error: '"opsUserId", "dateFrom" and "dateTo" (YYYY-MM-DD) are required' });
+  }
+  const { data: mapRow, error: mapErr } = await supabase.from('ops_settings').select('data').eq('key', MAPPING_KEY).maybeSingle();
+  if (mapErr) throw new Error(mapErr.message);
+  const mapping = mapRow?.data || {};
+  const hubstaffUserId = Object.entries(mapping).find(([, v]) => v === opsUserId)?.[0];
+  if (!hubstaffUserId) {
+    return res.status(200).json({ hours: 0, minutes: 0, warning: 'Not mapped to a Hubstaff member yet — map them in Hubstaff Member Mapping first.' });
+  }
+  const secondsByHubstaffId = await getWeeklyTrackedSecondsByUser(dateFrom, dateTo);
+  const seconds = secondsByHubstaffId[hubstaffUserId] || secondsByHubstaffId[Number(hubstaffUserId)] || 0;
+  return res.status(200).json({ hours: Math.floor(seconds / 3600), minutes: Math.floor((seconds % 3600) / 60) });
 }
 
 async function handleEmail(req, res, session) {
@@ -112,7 +133,8 @@ export default async function handler(req, res) {
     const supabase = getSupabaseAdmin();
     if (action === 'preview') return await handlePreview(req, res, session, supabase);
     if (action === 'email') return await handleEmail(req, res, session);
-    return res.status(400).json({ error: '"action" must be "preview" or "email"' });
+    if (action === 'michaelPreview') return await handleMichaelPreview(req, res, session, supabase);
+    return res.status(400).json({ error: '"action" must be "preview", "email", or "michaelPreview"' });
   } catch (err) {
     await logError({ endpoint: `hubstaff-sync:${action}`, error: err, session });
     return res.status(500).json({ error: err.message });
