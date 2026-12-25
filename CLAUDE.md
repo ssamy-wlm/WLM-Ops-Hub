@@ -179,6 +179,14 @@ Don't relitigate them without an explicit decision from the user.
     If any condition can't be met (e.g. no way to exercise the preview for
     that specific change), do NOT merge — say so and why, same as before
     this rule existed.
+    **Condition 2 relaxed (Sarah, 2026-12-25):** merge without waiting for
+    Sarah to test, and without this agent itself exercising the feature on
+    the Vercel preview, as long as (a) CI passes and (b) the Vercel build
+    check passes on the PR's current head. Still: one PR at a time, rebase
+    each onto the new `main` before merging it, and confirm the live app
+    (`/admin` and `/user`) loads after each merge — same as condition 3.
+    This applies going forward to future PRs too, not just the four this
+    was first given for (#545/#548/#550/#553, merged this way same day).
     **This standing approval does NOT cover:** anything that deletes data,
     changes the database/schema, or changes logins/permissions — those
     still need the user's own explicit go-ahead first, every time, exactly
