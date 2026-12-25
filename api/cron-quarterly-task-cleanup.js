@@ -3,8 +3,13 @@
 // UTC — comfortably within the 1st's calendar day in America/New_York, no
 // day-boundary lockstep risk the way a near-midnight time would have) and
 // deletes every 'Done' task dated (completedAt, else createdAt, else
-// dueDate) before the start of the quarter that's beginning today — i.e.
-// the previous quarter and older. Same CRON_SECRET Bearer-token auth every
+// dueDate) before the start of the PREVIOUS quarter — e.g. on Jan 1 2027
+// this protects both Q4 2026 (Oct-Dec) and Q1 2027 (the quarter just
+// starting) and deletes only tasks dated before Oct 1 2026 (2026-12-25
+// revision, lib/quarterlyTaskCleanup.js's cronCutoff()). The per-quarter
+// idempotency row is still named by the quarter that's STARTING today
+// (currentQuarterStart's own key), unchanged — only how far back the
+// actual delete reaches moved. Same CRON_SECRET Bearer-token auth every
 // other cron in this app uses.
 //
 // Safety, per the ticket: the CSV is emailed to Sarah BEFORE anything is
@@ -34,7 +39,7 @@
 import { getSupabaseAdmin } from '../lib/supabaseAdmin.js';
 import { logError } from '../lib/errorLog.js';
 import { sendResendEmail } from '../lib/resendClient.js';
-import { currentQuarterStart, loadEligibleTasks, deleteEligibleTasksById, buildCsv, FIRST_RUN_APPROVED_SETTINGS_KEY } from '../lib/quarterlyTaskCleanup.js';
+import { currentQuarterStart, cronCutoff, loadEligibleTasks, deleteEligibleTasksById, buildCsv, FIRST_RUN_APPROVED_SETTINGS_KEY } from '../lib/quarterlyTaskCleanup.js';
 
 const SARAH_EMAIL = 'ssamy@weblightmedia.com';
 
@@ -49,7 +54,12 @@ export default async function handler(req, res) {
   try { supabase = getSupabaseAdmin(); }
   catch (err) { await logError({ endpoint: 'cron-quarterly-task-cleanup', error: err }); return res.status(500).json({ error: err.message }); }
 
-  const { date: cutoff, key: quarterKey } = currentQuarterStart();
+  // The idempotency row is named for the quarter STARTING today
+  // (currentQuarterStart's own key) — unchanged. The actual delete uses
+  // cronCutoff(), which reaches one quarter further back (protects the
+  // current quarter AND the previous one), per the 2026-12-25 revision.
+  const { key: quarterKey } = currentQuarterStart();
+  const { date: cutoff } = cronCutoff();
   const settingsKey = `quarterlyTaskCleanupDone:${quarterKey}`;
 
   try {
@@ -83,7 +93,7 @@ export default async function handler(req, res) {
     const emailResult = await sendResendEmail({
       to: SARAH_EMAIL,
       subject: `Quarterly Done-task cleanup — ${tasks.length} task(s) to be deleted (${quarterKey})`,
-      html: `<p>${tasks.length} Done task(s) dated before the start of ${quarterKey} are about to be permanently deleted from the Ops Hub. The full list is attached as a CSV.</p>`,
+      html: `<p>${tasks.length} Done task(s) dated before ${cutoff.toISOString().slice(0,10)} are about to be permanently deleted from the Ops Hub. The full list is attached as a CSV.</p>`,
       attachments: [{ filename: `quarterly-cleanup-${quarterKey}.csv`, content: Buffer.from(csv).toString('base64'), type: 'text/csv' }],
       type: 'quarterlyTaskCleanup',
     });
