@@ -2564,33 +2564,34 @@ td .td-sub{font-size:11px;color:var(--text-light);margin-top:2px;}
           </div>
         </div>
         <div class="card-body">
-          <div class="form-row" style="margin-bottom:12px;">
-            <div class="form-group"><label class="form-label">From</label><input type="date" class="form-input" id="pmDateFrom" onchange="_pmRecalcHolidays(); _pmClearHoursBlock();"></div>
-            <div class="form-group"><label class="form-label">To</label><input type="date" class="form-input" id="pmDateTo" onchange="_pmRecalcHolidays(); _pmClearHoursBlock();"></div>
-          </div>
           <div class="form-row" style="margin-bottom:12px;align-items:end;">
             <div class="form-group"><label class="form-label">Month</label><input type="month" class="form-input" id="pmMonthPicker"></div>
             <div class="form-group" style="display:flex;gap:6px;">
-              <button type="button" class="btn btn-sm btn-outline" onclick="_pmFillHalfMonth('A')">1–15</button>
-              <button type="button" class="btn btn-sm btn-outline" onclick="_pmFillHalfMonth('B')">16–end of month</button>
+              <button type="button" class="btn btn-sm btn-outline" id="pmBtnA" onclick="_pmPullHalfMonth('A')">1–15</button>
+              <button type="button" class="btn btn-sm btn-outline" id="pmBtnB" onclick="_pmPullHalfMonth('B')">16–end of month</button>
             </div>
           </div>
-          <button class="btn btn-outline btn-sm" onclick="michaelPullFromHubstaff()" style="margin-bottom:16px;">Pull from Hubstaff</button>
 
-          <div class="form-row" style="margin-bottom:12px;">
-            <div class="form-group"><label class="form-label">Total Hours</label><input class="form-input" id="pmHours" type="number" min="0" value="0" oninput="_pmUnblockHours()"></div>
-            <div class="form-group"><label class="form-label">Total Minutes</label><input class="form-input" id="pmMinutes" type="number" min="0" max="59" value="0" oninput="_pmUnblockHours()"></div>
-          </div>
-          <div class="form-row" style="margin-bottom:12px;">
-            <div class="form-group"><label class="form-label">Holiday Days</label><input class="form-input" id="pmHolidayDays" type="number" step="1" min="0" value="0" oninput="_pmHolidayDaysToHours()"></div>
-            <div class="form-group"><label class="form-label">Holiday Hours</label><input class="form-input" id="pmHolidayHours" type="number" step="0.01" value="0"></div>
-          </div>
-          <div class="form-row">
-            <div class="form-group"><label class="form-label">Rate ($/hour)</label><input class="form-input" id="pmRate" type="number" step="0.01" value="37"></div>
+          <input type="hidden" id="pmDateFrom"><input type="hidden" id="pmDateTo">
+
+          <div id="pmSummary" style="font-size:13px;color:var(--text-light);">Pick a month, then pull a half-month above.</div>
+
+          <div id="pmEditPanel" style="display:none;margin-top:14px;padding-top:14px;border-top:1px dashed var(--border);">
+            <div class="form-row" style="margin-bottom:12px;">
+              <div class="form-group"><label class="form-label">Total Hours</label><input class="form-input" id="pmHours" type="number" min="0" value="0" oninput="_pmRenderSummary()"></div>
+              <div class="form-group"><label class="form-label">Total Minutes</label><input class="form-input" id="pmMinutes" type="number" min="0" max="59" value="0" oninput="_pmRenderSummary()"></div>
+            </div>
+            <div class="form-row" style="margin-bottom:12px;">
+              <div class="form-group"><label class="form-label">Holiday Days</label><input class="form-input" id="pmHolidayDays" type="number" step="1" min="0" value="0" oninput="_pmHolidayDaysToHours(); _pmRenderSummary();"></div>
+              <div class="form-group"><label class="form-label">Holiday Hours</label><input class="form-input" id="pmHolidayHours" type="number" step="0.01" value="0" oninput="_pmRenderSummary()"></div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label class="form-label">Rate ($/hour)</label><input class="form-input" id="pmRate" type="number" step="0.01" value="37" oninput="_pmRenderSummary()"></div>
+            </div>
           </div>
 
           <div style="margin-top:18px;padding-top:18px;border-top:1px solid var(--border);">
-            <button class="btn btn-primary" id="pmEmailBtn" onclick="emailMichaelPayrollToMe()">📧 Email to me</button>
+            <button class="btn btn-primary" id="pmEmailBtn" onclick="emailMichaelPayrollToMe()" disabled>📧 Email to me</button>
             <div id="pmRunStatus" style="font-size:12px;margin-top:10px;"></div>
           </div>
         </div>
@@ -16046,34 +16047,6 @@ function _pmResolveMichaelId(){
   return matches[0].id;
 }
 
-// Month picker + 1–15 / 16–end buttons — fill From/To (still editable
-// afterward), then recompute the holiday box from the new range.
-function _pmFillHalfMonth(half){
-  const val = (document.getElementById('pmMonthPicker')||{}).value;
-  if(!val){ showToast('❌ Pick a month first'); return; }
-  const [y,m] = val.split('-').map(Number);
-  const mm = String(m).padStart(2,'0');
-  let from, to;
-  if(half==='A'){ from = `${y}-${mm}-01`; to = `${y}-${mm}-15`; }
-  else { const lastDay = new Date(y,m,0).getDate(); from = `${y}-${mm}-16`; to = `${y}-${mm}-${String(lastDay).padStart(2,'0')}`; }
-  document.getElementById('pmDateFrom').value = from;
-  document.getElementById('pmDateTo').value = to;
-  _pmRecalcHolidays();
-  _pmClearHoursBlock();
-}
-
-// Any date change invalidates whatever hours were pulled/typed for the
-// old range — clear them and block Email to me until Pull from Hubstaff
-// runs again or the admin types hours in directly (oninput re-enables).
-function _pmClearHoursBlock(){
-  const h = document.getElementById('pmHours'); if(h) h.value = '';
-  const m = document.getElementById('pmMinutes'); if(m) m.value = '';
-  const btn = document.getElementById('pmEmailBtn'); if(btn) btn.disabled = true;
-}
-function _pmUnblockHours(){
-  const btn = document.getElementById('pmEmailBtn'); if(btn) btn.disabled = false;
-}
-
 // Counts real US holidays (usHolidaysForYear, defined below) that fall
 // inside [dateFrom, dateTo] inclusive, spanning a year boundary if needed.
 function _pmHolidaysInRange(dateFrom, dateTo){
@@ -16084,12 +16057,10 @@ function _pmHolidaysInRange(dateFrom, dateTo){
   return out;
 }
 
-// Auto-fills Holiday Days from the app's US holiday list whenever the
-// date range changes — still editable afterward (oninput on the Days
-// box only recalculates Hours, never overwrites Days again).
-function _pmRecalcHolidays(){
-  const dateFrom = (document.getElementById('pmDateFrom')||{}).value;
-  const dateTo = (document.getElementById('pmDateTo')||{}).value;
+// Sets Holiday Days from the app's US holiday list for [dateFrom, dateTo]
+// — called exactly once per pull, so holiday hours are only ever derived
+// once (never re-added on top of themselves). Days stays editable after.
+function _pmRecalcHolidays(dateFrom, dateTo){
   const daysEl = document.getElementById('pmHolidayDays');
   if(daysEl) daysEl.value = _pmHolidaysInRange(dateFrom, dateTo).length;
   _pmHolidayDaysToHours();
@@ -16101,20 +16072,68 @@ function _pmHolidayDaysToHours(){
   if(hoursEl) hoursEl.value = days*8;
 }
 
-async function michaelPullFromHubstaff(){
-  const dateFrom = (document.getElementById('pmDateFrom')||{}).value;
-  const dateTo = (document.getElementById('pmDateTo')||{}).value;
-  if(!dateFrom || !dateTo){ showToast('❌ Pick both a From and To date'); return; }
+function _pmToggleEdit(){
+  const panel = document.getElementById('pmEditPanel');
+  if(panel) panel.style.display = (panel.style.display==='none') ? 'block' : 'none';
+}
+
+// Short summary: worked, holiday days/hours, total hours, amount.
+// Total = worked (from Hubstaff — already excludes days he didn't work,
+// so a holiday adds hours exactly once, never on top of logged time) +
+// holiday hours, computed here in one place only.
+function _pmRenderSummary(notice){
+  const el = document.getElementById('pmSummary');
+  if(!el) return;
+  const hours = parseFloat((document.getElementById('pmHours')||{}).value)||0;
+  const minutes = parseFloat((document.getElementById('pmMinutes')||{}).value)||0;
+  const holidayDays = parseFloat((document.getElementById('pmHolidayDays')||{}).value)||0;
+  const holidayHours = parseFloat((document.getElementById('pmHolidayHours')||{}).value)||0;
+  const rate = parseFloat((document.getElementById('pmRate')||{}).value)||0;
+  const regular = Math.round((hours + minutes/60)*100)/100;
+  const total = Math.round((regular + holidayHours)*100)/100;
+  const amount = Math.round(rate*total*100)/100;
+  el.innerHTML = `${notice ? `<div style="color:var(--text-light);margin-bottom:6px;">${notice}</div>` : ''}
+    <div style="font-size:13px;line-height:1.7;">
+      <div>Worked: ${hours}h ${minutes}m (${regular.toFixed(2)})</div>
+      <div>Holiday: ${holidayDays} day(s), ${holidayHours.toFixed(2)} hour(s)</div>
+      <div>Total hours: ${total.toFixed(2)}</div>
+      <div><strong>Amount: $${amount.toFixed(2)}</strong></div>
+      <div style="margin-top:6px;"><a href="javascript:void(0)" onclick="_pmToggleEdit()">Edit</a></div>
+    </div>`;
+}
+
+async function _pmPullHalfMonth(half){
+  const val = (document.getElementById('pmMonthPicker')||{}).value;
+  if(!val){ showToast('❌ Pick a month first'); return; }
   const opsUserId = _pmResolveMichaelId();
   if(!opsUserId){ showToast('❌ Could not find Michael Eruzione in the active roster'); return; }
+
+  const [y,m] = val.split('-').map(Number);
+  const mm = String(m).padStart(2,'0');
+  let from, to;
+  if(half==='A'){ from = `${y}-${mm}-01`; to = `${y}-${mm}-15`; }
+  else { const lastDay = new Date(y,m,0).getDate(); from = `${y}-${mm}-16`; to = `${y}-${mm}-${String(lastDay).padStart(2,'0')}`; }
+  document.getElementById('pmDateFrom').value = from;
+  document.getElementById('pmDateTo').value = to;
+  _pmRecalcHolidays(from, to);
+
+  const btn = document.getElementById('pmEmailBtn'); if(btn) btn.disabled = true;
+  const el = document.getElementById('pmSummary'); if(el) el.innerHTML = '<div style="font-size:13px;color:var(--text-light);">Pulling from Hubstaff…</div>';
+
   try {
-    const json = await _payrollApiFetch('/api/hubstaff-sync', {method:'POST', body: JSON.stringify({action:'michaelPreview', opsUserId, dateFrom, dateTo})});
-    if(json.warning){ showToast('❌ '+json.warning); return; }
+    const json = await _payrollApiFetch('/api/hubstaff-sync', {method:'POST', body: JSON.stringify({action:'michaelPreview', opsUserId, dateFrom: from, dateTo: to})});
+    if(json.warning){
+      if(el) el.innerHTML = `<div style="font-size:13px;color:var(--red);">❌ ${json.warning}</div>`;
+      return;
+    }
     document.getElementById('pmHours').value = json.hours||0;
     document.getElementById('pmMinutes').value = json.minutes||0;
-    _pmUnblockHours();
-    showToast('Pulled from Hubstaff ✓ — review, then Email to me');
-  } catch(e){ showToast('❌ '+e.message); }
+    const noHours = !(json.hours || json.minutes);
+    _pmRenderSummary(noHours ? 'No Hubstaff hours found for this period.' : null);
+    if(btn) btn.disabled = false;
+  } catch(e){
+    if(el) el.innerHTML = `<div style="font-size:13px;color:var(--red);">❌ ${e.message}</div>`;
+  }
 }
 
 async function emailMichaelPayrollToMe(){
