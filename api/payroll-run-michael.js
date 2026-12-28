@@ -16,6 +16,7 @@ import { getSupabaseAdmin } from '../lib/supabaseAdmin.js';
 import { requireSession, tierOf } from '../lib/opsSession.js';
 import { logError } from '../lib/errorLog.js';
 import { sendResendEmail } from '../lib/resendClient.js';
+import { usHolidaysForYear } from '../lib/usHolidays.js';
 
 const SARAH_EMAIL = 'ssamy@weblightmedia.com';
 
@@ -29,19 +30,13 @@ function escHtml(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
-// US paid-holiday calendar — hand-duplicated from index.html/user.html/
-// api/cron-overdue-check.js (CLAUDE.md rule #3, no shared module exists).
-// Computed fresh, never stored. Used here only to list each real holiday
-// (name + date) that falls inside the chosen range for the email — the
-// days/hours themselves are whatever the admin submitted (editable),
-// never recomputed server-side.
-function _usHolidayDs(y, m, d) { return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`; }
-function usHolidaysForYear(year) {
-  return [
-    { date: _usHolidayDs(year, 1, 1), name: "New Year's Day" },
-    { date: _usHolidayDs(year, 12, 25), name: 'Christmas Day' },
-  ];
-}
+// US paid-holiday calendar — now imported from lib/usHolidays.js (2026-12-28;
+// previously a hand-duplicated copy here, kept in sync manually — moved to
+// the shared lib so this, api/cron-overdue-check.js, and lib/resendClient.js
+// can never drift against each other again). Computed fresh, never stored.
+// Used here only to list each real holiday (name + date) that falls inside
+// the chosen range for the email — the days/hours themselves are whatever
+// the admin submitted (editable), never recomputed server-side.
 function holidaysInRange(dateFrom, dateTo) {
   try {
     const y1 = Number(String(dateFrom || '').slice(0, 4));

@@ -6178,12 +6178,29 @@ function _timeOffEntitlementFor(person){
 }
 
 // US paid-holiday calendar (2026-11-17, corrected 2026-12-22 — the real
-// list is only New Year's Day and Christmas Day) — own hand-duplicated
+// list is only New Year's Day and Christmas Day; 2027-only override added
+// 2026-12-28 per the approved Calendar_2027 sheet) — own hand-duplicated
 // copy of index.html's identical function (CLAUDE.md rule #3 — zero
 // shared code across the three frontends/backend); computed on the fly,
-// never a ledger write/load-time mutation.
+// never a ledger write/load-time mutation. 2027 is an exact, approved
+// 10-day list — it replaces the default 2-day rule for 2027 only; 2026
+// and earlier are untouched, and any year after 2027 keeps the default
+// 2-day rule until a new list is approved for it.
 function _usHolidayDs(y,m,d){ return `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`; }
+const US_HOLIDAYS_2027 = [
+  { date: '2027-01-01', name: "New Year's Day" },
+  { date: '2027-01-18', name: 'Martin Luther King Jr. Day' },
+  { date: '2027-05-31', name: 'Memorial Day' },
+  { date: '2027-07-05', name: 'Independence Day (substitute)' },
+  { date: '2027-09-06', name: 'Labor Day' },
+  { date: '2027-11-25', name: 'Thanksgiving Day' },
+  { date: '2027-11-26', name: 'Black Friday' },
+  { date: '2027-12-24', name: 'Christmas Eve' },
+  { date: '2027-12-25', name: 'Christmas Day' },
+  { date: '2027-12-31', name: "New Year's Eve" },
+];
 function usHolidaysForYear(year){
+  if(year===2027) return US_HOLIDAYS_2027.slice();
   return [
     { date: _usHolidayDs(year,1,1), name: "New Year's Day" },
     { date: _usHolidayDs(year,12,25), name: 'Christmas Day' },
@@ -6195,6 +6212,15 @@ function isUsHolidayDate(dateStr){
     if(!year || !dateStr) return null;
     return usHolidaysForYear(year).find(h=>h.date===dateStr) || null;
   } catch { return null; }
+}
+// All US holidays from today onward, spanning the year boundary — own
+// hand-duplicated copy of index.html's identical function (rule #3).
+function _upcomingUsHolidays(){
+  const todayStr = new Date().toISOString().slice(0,10);
+  const year = new Date().getFullYear();
+  return [...usHolidaysForYear(year), ...usHolidaysForYear(year+1)]
+    .filter(h=>h.date>=todayStr)
+    .sort((a,b)=>a.date.localeCompare(b.date));
 }
 // Team-aware entitlement caption (2026-11-17) — pulls from
 // TIME_OFF_ENTITLEMENT/TIME_OFF_ENTITLEMENT_US directly, never hardcoded.
@@ -6255,22 +6281,23 @@ function getMyTimeOffBalance(year){
 
 // US-team leave policy card (2026-12-22) — read-only, no data write;
 // hand-duplicated copy of index.html's _renderUsLeavePolicyCard() (rule
-// #3). US team only — an Egypt-team employee sees nothing here.
+// #3). US team only — an Egypt-team employee sees nothing here. Switched
+// to an "upcoming" window (2026-12-28) — see index.html's own copy for
+// why the old "Christmas Eve/New Year's Eve are not paid holidays"
+// bullet was dropped.
 function _renderUsLeavePolicyCard(team, elId){
   const el = document.getElementById(elId);
   if(!el) return;
   if(team !== 'US'){ el.innerHTML = ''; return; }
-  const year = new Date().getFullYear();
-  const holidays = usHolidaysForYear(year);
+  const holidays = _upcomingUsHolidays();
   el.innerHTML = `
     <div style="background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:20px;">
       <div style="font-size:14px;font-weight:800;color:var(--text-dark);margin-bottom:10px;">🇺🇸 US Team Time Off Policy</div>
       <div style="font-size:13px;color:var(--text-mid);">
-        <div style="font-weight:700;color:var(--text-dark);margin-bottom:6px;">${year} paid holidays</div>
+        <div style="font-weight:700;color:var(--text-dark);margin-bottom:6px;">Upcoming paid holidays</div>
         <div style="margin-bottom:12px;">${holidays.map(h=>`🎉 ${escHtmlUser(h.name)} — ${escHtmlUser(h.date)}`).join('<br>')}</div>
         <ul style="margin:0;padding-left:18px;">
           <li>9 vacation days and 5 sick days a year, starting after probation ends.</li>
-          <li>Christmas Eve and New Year's Eve are not paid holidays — request them as vacation if you want the day off.</li>
           <li>Leaving early: the remaining hours of the day are unpaid.</li>
           <li>Leaving sick mid-day: a half sick day is paid and deducted from your sick days.</li>
         </ul>
@@ -6302,17 +6329,16 @@ function renderMyTimeOffLedger(){
   const list = document.getElementById('myTimeOffLedgerList');
   if(list){
     const entries = bal.allEntries.slice().sort((a,b)=>new Date(b.loggedAt)-new Date(a.loggedAt));
-    // US paid-holiday card (2026-11-17) — read-only, computed fresh from
-    // usHolidaysForYear(); never read/written against ops_time_off_ledger,
-    // and never deducted from the entitlement above. US team only — an
-    // Egypt-team viewer sees nothing here, same as before this feature.
+    // US paid-holiday card (2026-11-17, switched to an "upcoming" window
+    // 2026-12-28) — read-only, computed fresh from _upcomingUsHolidays();
+    // never read/written against ops_time_off_ledger, and never deducted
+    // from the entitlement above. US team only — an Egypt-team viewer
+    // sees nothing here, same as before this feature.
     const holidaysHtml = (currentUser?.team==='US') ? (() => {
-      const year = new Date().getFullYear();
-      const todayStr = new Date().toISOString().slice(0,10);
-      const holidays = usHolidaysForYear(year);
+      const holidays = _upcomingUsHolidays();
       return `<div style="padding:12px 14px;margin-bottom:10px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg);">
-        <div style="font-size:12px;font-weight:700;color:var(--text-dark);margin-bottom:6px;">${year} US Paid Holidays <span style="font-weight:400;color:var(--text-light);">(computed — not deducted from the balance above)</span></div>
-        ${holidays.map(h=>`<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px;padding:4px 0;${h.date<todayStr?'opacity:.55;':''}">
+        <div style="font-size:12px;font-weight:700;color:var(--text-dark);margin-bottom:6px;">Upcoming US Paid Holidays <span style="font-weight:400;color:var(--text-light);">(computed — not deducted from the balance above)</span></div>
+        ${holidays.map(h=>`<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px;padding:4px 0;">
           <span style="color:var(--text-dark);">🎉 ${escHtmlUser(h.name)}</span>
           <span style="color:var(--text-light);">${escHtmlUser(h.date)}</span>
         </div>`).join('')}
