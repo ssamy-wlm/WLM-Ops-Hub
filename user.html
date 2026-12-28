@@ -6210,17 +6210,28 @@ function _isOnProbation(u){
   return u.probationEnd > today;
 }
 
-// Sick-overflow auto-spill into vacation — own copy of index.html's
-// _applySickSpill() (2026-08-11, zero-shared-code rule). Pure calculation,
-// no ledger write: once sick usage exceeds entitlement, the excess is
-// shown as coming out of vacation instead, capped at whatever vacation
-// actually has remaining — never a negative-vacation side effect.
+// Sick/vacation overflow auto-spill into each other — own copy of
+// index.html's _applySickSpill() (2026-08-11, zero-shared-code rule; made
+// bidirectional 2026-12-28). Pure calculation, no ledger write: once one
+// bucket's usage exceeds its own entitlement, the excess is shown as
+// coming out of the OTHER bucket instead, capped at whatever that other
+// bucket actually has remaining. If both are already over their own
+// entitlement, neither has anything left to lend, and both show as-is
+// (negative balance only when both are genuinely used up).
 function _applySickSpill(usedSickRaw, usedVacationRaw, entSick, entVacation){
-  const overflow = Math.max(0, usedSickRaw - entSick);
-  if(overflow<=0) return { usedSick: usedSickRaw, usedVacation: usedVacationRaw };
-  const vacRemaining = Math.max(0, entVacation - usedVacationRaw);
-  const spill = Math.min(overflow, vacRemaining);
-  return { usedSick: usedSickRaw - spill, usedVacation: usedVacationRaw + spill };
+  const sickOverflow = Math.max(0, usedSickRaw - entSick);
+  const vacOverflow = Math.max(0, usedVacationRaw - entVacation);
+  if(sickOverflow>0 && vacOverflow===0){
+    const vacRemaining = Math.max(0, entVacation - usedVacationRaw);
+    const spill = Math.min(sickOverflow, vacRemaining);
+    return { usedSick: usedSickRaw - spill, usedVacation: usedVacationRaw + spill };
+  }
+  if(vacOverflow>0 && sickOverflow===0){
+    const sickRemaining = Math.max(0, entSick - usedSickRaw);
+    const spill = Math.min(vacOverflow, sickRemaining);
+    return { usedSick: usedSickRaw + spill, usedVacation: usedVacationRaw - spill };
+  }
+  return { usedSick: usedSickRaw, usedVacation: usedVacationRaw };
 }
 
 function getMyTimeOffBalance(year){
