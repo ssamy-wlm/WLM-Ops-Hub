@@ -3917,6 +3917,57 @@ Don't relitigate them without an explicit decision from the user.
   with real Hubstaff access should confirm, for a real past pay period
   with a known holiday, that Michael's pull's worked/holiday/total split
   matches reality and that the weekly team pull total is unaffected.
+- Skip automated reminder/digest/alert emails for people on approved leave
+  (2026-12-31 — **merged**, PR #558, `api/ops-sync.js`+
+  `api/cron-overdue-check.js`, no data written/changed): reported live —
+  people on approved time off still got Ops Hub emails.
+  `insertNotifications()` already suppressed email for a few specific
+  cases (David's allowlist, `overdueNag`, `dailyTaskReminder`), but every
+  other automated cron-driven type — the service-overdue escalation
+  (`overdue`), the daily task-attention digest
+  (`attentionDigest`/`taskReminder`), the per-person focus digest
+  (`focusDigest`), and the hierarchy escalation
+  (`managerOverdueSummary`/`superAdminAlert`) — had no leave check at all.
+  New opt-in `opts.suppressEmailForLeave` on `insertNotifications()`,
+  wired only into those 4 `cron-overdue-check.js` call sites — every
+  event-driven type elsewhere (assignment, taskAssignment, serviceDone,
+  message, timeOffSubmitted, etc.), the backup email, and any direct
+  action (invites, replies to her own emails) are untouched, since none
+  of those call sites pass the flag. Email-only, matching every other
+  suppression in this function — the in-app `ops_notifications` row is
+  always inserted first, regardless. Matched by email (the function has
+  no access to `cron-overdue-check.js`'s own canonical-id map) — directly
+  handles Sarah's two identities: her leave is filed under
+  `sarah_ibrahim`, but the `superAdminAlert` recipient resolves to the
+  separate `ssamy@weblightmedia.com` sentinel address with no roster row
+  of its own, so leave on the employee id now also suppresses that
+  literal address (one direction only — nothing is ever filed as
+  `primary-admin`). Fails open on any error in the leave check itself
+  (its own try/catch) — a broken read sends the email exactly as if
+  nobody were on leave, never the reverse. Verified with a 7-check
+  `node:test` suite against the real, unmodified `insertNotifications()`/
+  `getApprovedLeaveIdSet` exports (fake in-memory Supabase client, no
+  live access per rule #11): an event-driven type still emails a person
+  on leave (confirms the flag is opt-in, not global); a
+  `taskReminder`-class call skips email for someone on approved leave
+  today while still inserting the in-app row; a different, not-on-leave
+  recipient in the same batch still gets emailed; Sarah's dual identity
+  (leave filed under `sarah_ibrahim` suppresses the
+  `primary-admin`/`ssamy@weblightmedia.com` `superAdminAlert` email); a
+  `message`-type direct action is unaffected even when its recipient is
+  on leave; a forced leave-check failure fails open; a pending (not
+  approved) request still never suppresses, confirming
+  `getApprovedLeaveIdSet` itself is unchanged. Confirmed via `git stash`
+  that 2 of these 7 fail against the pre-fix code and all 7 pass after.
+  `node --check` AND `node --input-type=module --check` (rule #9) both
+  clean on both touched files. No HTML touched, so no div-balance check
+  applies. Scope note (flagged, not guessed — rule #7): only wired into
+  the 4 `cron-overdue-check.js` call sites that match "automated
+  reminder/digest/alert" — `cron-pto-report.js`/
+  `cron-weekly-team-completion.js`/`cron-backlinks-reminder.js` send
+  directly via `sendResendEmail()` to a small fixed list, not through
+  `insertNotifications()`, and weren't named; a separate follow-up would
+  be needed if those should also respect leave.
 - Open — Phase 2: deferred `salesFunnelLevel`/`earnsCommission` edit-payload
   exclusion (now unblocked by #400); transcript-truncation intake loss;
   assignment-email rate-limiting; error-log pruning (broken `archived_at`
