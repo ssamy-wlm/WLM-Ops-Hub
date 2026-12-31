@@ -1811,6 +1811,41 @@ export async function insertNotifications(supabase, rows, warnings, opts = {}) {
       const rec = kind === 'admin' ? admins.find(a => a.id === id) : users.find(u => u.id === id);
       return rec?.team;
     };
+    // opts.suppressEmailForLeave (2026-12-31) — an explicit, caller-scoped
+    // opt-in for api/cron-overdue-check.js's own automated reminder/digest/
+    // alert sends only ('overdue' escalation, attentionDigest+taskReminder,
+    // focusDigest, managerOverdueSummary+superAdminAlert) — every event-
+    // driven type elsewhere (assignment, taskAssignment, serviceDone, etc.)
+    // omits this and is unaffected; overdueNag/dailyTaskReminder already
+    // have their own, separately-built leave suppression and don't need
+    // this either. Email-only, same as every other suppression in this
+    // function — the in-app ops_notifications row was already inserted
+    // above regardless. Resolved by EMAIL, not by canonicalized id: this
+    // function has no access to cron-overdue-check.js's own canonMap, and
+    // every row here already carries recipientEmail, so matching on that
+    // directly sidesteps needing one. Sarah's two identities (flagged by
+    // the ticket, not guessed): her leave is filed under 'sarah_ibrahim',
+    // but the "superAdminAlert"/report-recipient sentinel resolves to the
+    // separate 'ssamy@weblightmedia.com' address with no row of its own —
+    // so leave filed under the employee id must also cover that literal
+    // address, one direction only (nothing is ever filed AS primary-admin).
+    // Fails open on any error — if this check itself throws, email sends
+    // exactly as if nobody were on leave, never the reverse.
+    let suppressedLeaveEmails = new Set();
+    if (opts.suppressEmailForLeave) {
+      try {
+        const todayStr = new Date().toISOString().slice(0, 10);
+        const onLeaveIds = await getApprovedLeaveIdSet(supabase, { startDate: todayStr, endDate: todayStr }, warnings, { users, admins });
+        onLeaveIds.forEach(id => {
+          const person = admins.find(a => a.id === id) || users.find(u => u.id === id);
+          if (person?.email) suppressedLeaveEmails.add(String(person.email).toLowerCase());
+        });
+        if (onLeaveIds.has('sarah_ibrahim')) suppressedLeaveEmails.add('ssamy@weblightmedia.com');
+      } catch (err) {
+        warnings.push(`notifications leave-suppression: ${err.message}`);
+        suppressedLeaveEmails = new Set();
+      }
+    }
     const now = new Date();
     const byEmail = new Map();
     for (const row of payload) {
@@ -1829,6 +1864,7 @@ export async function insertNotifications(supabase, rows, warnings, opts = {}) {
       // time-of-day gate — the in-app ops_notifications row for a
       // suppressed item was already inserted above, unaffected either way.
       if (isEmailSuppressedForDavid(to, row.data.type)) continue;
+      if (suppressedLeaveEmails.has(to.toLowerCase())) continue;
       if (!opts.bypassQuietHours && isWithinQuietHours(teamOf(row.data.recipientId, row.data.recipientKind), now)) continue;
       if (!byEmail.has(to)) byEmail.set(to, []);
       byEmail.get(to).push(row.data);
