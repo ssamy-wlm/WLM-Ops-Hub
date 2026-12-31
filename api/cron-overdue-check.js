@@ -543,7 +543,7 @@ export default async function handler(req, res) {
                 });
               });
           });
-          await insertNotifications(supabase, rows, warnings, { bypassQuietHours: true });
+          await insertNotifications(supabase, rows, warnings, { bypassQuietHours: true, suppressEmailForLeave: true });
           summary.notificationsSent = rows.length;
         }
       }
@@ -634,7 +634,7 @@ export default async function handler(req, res) {
         });
         summary.remindersSent = remindersSent;
 
-        await insertNotifications(supabase, notifRows, warnings, { bypassQuietHours: true });
+        await insertNotifications(supabase, notifRows, warnings, { bypassQuietHours: true, suppressEmailForLeave: true });
       }
     } catch (err) {
       await logError({ endpoint: 'cron-overdue-check:taskAttention', error: err });
@@ -745,7 +745,7 @@ export default async function handler(req, res) {
         // insertNotifications() batches its own outgoing email per
         // recipient (see its own header comment) — one row per person here
         // means exactly one email per person, never per-item.
-        await insertNotifications(supabase, focusRows, warnings, { bypassQuietHours: true });
+        await insertNotifications(supabase, focusRows, warnings, { bypassQuietHours: true, suppressEmailForLeave: true });
       }
     } catch (err) {
       await logError({ endpoint: 'cron-overdue-check:focusDigest', error: err });
@@ -982,7 +982,7 @@ export default async function handler(req, res) {
       summary.managerSummariesSent = managerSummariesSent;
       summary.escalatingAdminsCount = escalatingAdmins.length;
       summary.inactivePeopleCount = inactivePeople.length;
-      await insertNotifications(supabase, hierarchyRows, warnings, { bypassQuietHours: true });
+      await insertNotifications(supabase, hierarchyRows, warnings, { bypassQuietHours: true, suppressEmailForLeave: true });
     } catch (err) {
       await logError({ endpoint: 'cron-overdue-check:hierarchyEscalation', error: err });
       warnings.push(`hierarchyEscalation: ${err.message}`);
