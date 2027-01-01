@@ -6260,12 +6260,49 @@ function _applySickSpill(usedSickRaw, usedVacationRaw, entSick, entVacation){
   return { usedSick: usedSickRaw, usedVacation: usedVacationRaw };
 }
 
-function getMyTimeOffBalance(year){
-  year = year || new Date().getFullYear();
+// Balance RENEWAL rule (2027-01-01) — own hand-duplicated copy of
+// index.html's identical logic (rule #3). Most people renew on their own
+// startDate anniversary, not the calendar year; this short, explicit list
+// renews on the calendar year instead (the owner's own decision — a future
+// change to who's on it is a separate decision, never guessed, rule #7).
+// Matched by name since that's how the rule was specified and no id for
+// each of these three could be confirmed without live DB access (rule
+// #11). Michael Eruzione uses the default startDate-anniversary rule below
+// (his own startDate, June 25) — no special case needed unless/until David
+// says otherwise.
+const TIME_OFF_CALENDAR_YEAR_PEOPLE = ['jacob joslin', 'abby conklin', 'david joslin'];
+function _usesCalendarYearRenewal(person){
+  return TIME_OFF_CALENDAR_YEAR_PEOPLE.includes((person?.name||'').trim().toLowerCase());
+}
+function _timeOffPeriodFor(person, asOfDate){
+  asOfDate = asOfDate || new Date().toISOString().slice(0,10);
+  const asOfYear = Number(asOfDate.slice(0,4));
+  const md = (person?.startDate||'').slice(5,10); // 'MM-DD'
+  if(_usesCalendarYearRenewal(person) || !/^\d{2}-\d{2}$/.test(md)){
+    return { start: `${asOfYear}-01-01`, end: `${asOfYear}-12-31` };
+  }
+  const thisYearAnniversary = `${asOfYear}-${md}`;
+  const periodStartYear = asOfDate >= thisYearAnniversary ? asOfYear : asOfYear-1;
+  const [em, ed] = md.split('-').map(Number);
+  const endD = new Date(periodStartYear+1, em-1, ed);
+  endD.setDate(endD.getDate()-1);
+  const pad = n => String(n).padStart(2,'0');
+  return {
+    start: `${periodStartYear}-${md}`,
+    end: `${endD.getFullYear()}-${pad(endD.getMonth()+1)}-${pad(endD.getDate())}`,
+  };
+}
+function _formatTimeOffPeriod(period){
+  const fmt = ds => { const [y,m,d]=ds.split('-').map(Number); return new Date(y,m-1,d).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}); };
+  return `${fmt(period.start)} – ${fmt(period.end)}`;
+}
+
+function getMyTimeOffBalance(asOfDate){
   const onProbation = _isOnProbation(currentUser);
+  const period = _timeOffPeriodFor(currentUser, asOfDate);
   const allMine = (dbGet(DB_KEYS.timeOffLedger)||[]).filter(e=>e.employeeId===currentUser?.id);
-  const thisYear = allMine.filter(e=>e.startDate && new Date(e.startDate).getFullYear()===year);
-  const sum = type => thisYear.filter(e=>e.type===type).reduce((s,e)=>s+(Number(e.days)||0),0);
+  const thisPeriod = allMine.filter(e=>e.startDate && e.startDate>=period.start && e.startDate<=period.end);
+  const sum = type => thisPeriod.filter(e=>e.type===type).reduce((s,e)=>s+(Number(e.days)||0),0);
   const usedSickRaw = sum('sick'), usedVacationRaw = sum('vacation');
   const entitlement = _timeOffEntitlementFor(currentUser);
   const entSick     = onProbation ? 0 : entitlement.sick;
@@ -6273,6 +6310,7 @@ function getMyTimeOffBalance(year){
   const { usedSick, usedVacation } = _applySickSpill(usedSickRaw, usedVacationRaw, entSick, entVacation);
   return {
     onProbation,
+    period,
     sick:     { used: usedSick,     entitlement: entSick,     remaining: entSick - usedSick },
     vacation: { used: usedVacation, entitlement: entVacation, remaining: entVacation - usedVacation },
     allEntries: allMine,
@@ -6324,6 +6362,7 @@ function renderMyTimeOffLedger(){
         </div>
       </div>
       <div style="font-size:12px;color:var(--text-light);margin-top:10px;">${_timeOffCaptionFor(currentUser)}</div>
+      <div style="font-size:11px;color:var(--text-light);margin-top:4px;">Current period: ${_formatTimeOffPeriod(bal.period)}</div>
       ${probNote}`;
   }
   const list = document.getElementById('myTimeOffLedgerList');
